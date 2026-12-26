@@ -1,24 +1,30 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '../components/ui/button';
-import { FileQuestion } from 'lucide-react';
+import { ArrowRight, Newspaper } from 'lucide-react';
+import HeroIlustrasi from '../components/HeroIlustrasi';
+import PublicLayout from '../components/PublicLayout';
 
-const NotFoundPage: React.FC = () => {
+export default function NotFoundPage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background text-on-surface p-4">
-      <div className="w-20 h-20 rounded-xl bg-primary-container/15 text-primary flex items-center justify-center mb-6">
-        <FileQuestion className="w-10 h-10" />
-      </div>
-      <h1 className="text-headline-lg text-primary mb-2">404</h1>
-      <h2 className="text-headline-sm text-on-surface mb-3">Halaman Tidak Ditemukan</h2>
-      <p className="text-on-surface-variant mb-8 max-w-md text-center">
-        Maaf, halaman yang Anda cari tidak ada atau telah dipindahkan.
-      </p>
-      <Link to="/">
-        <Button>Kembali ke Beranda</Button>
-      </Link>
-    </div>
+    <PublicLayout>
+      <section className="relative isolate overflow-hidden bg-navy-950 text-white">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-navy-700 via-navy-900 to-navy-950" />
+        <div className="bg-kawung absolute inset-0 -z-10 text-white opacity-[0.05]" />
+        <HeroIlustrasi className="absolute inset-x-0 bottom-0 -z-10 h-80 w-full lg:h-[27.5rem]" />
+        <div className="mx-auto max-w-7xl px-6 pb-80 pt-16 text-center lg:pb-96">
+          <p className="font-display text-8xl font-extrabold tracking-tight text-bone-300 sm:text-9xl">404</p>
+          <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Halaman Tidak Ditemukan</h1>
+          <p className="mx-auto mt-3 max-w-md text-lg text-bone-100/85">Maaf, halaman yang Anda cari tidak ada atau telah dipindahkan.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link to="/" className="inline-flex items-center gap-2 rounded-full bg-bone-200 px-6 py-3 font-semibold text-ink shadow-lg shadow-ink/25 transition hover:bg-white">
+              Kembali ke Beranda <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link to="/berita" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 font-semibold text-white transition hover:bg-white/10">
+              <Newspaper className="h-5 w-5" /> Lihat Berita
+            </Link>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
   );
-};
-
-export default NotFoundPage;
+}

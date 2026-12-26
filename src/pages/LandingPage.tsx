@@ -1,29 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  LogIn, ArrowRight, Users, GraduationCap, BookOpen, Building2,
-  Eye, Target, CalendarCheck, ShieldCheck,
-  FileText, ClipboardList, MapPin, Clock, ExternalLink, Newspaper,
-  Briefcase, Menu, Calendar, Compass, Lightbulb,
-  Home, Phone, ChevronDown, KeyRound, Loader2,
-  BadgeCheck, Mail, X,
+  LogIn, ArrowRight, Users, GraduationCap, BookOpen, Building2, Eye, Target,
+  CalendarCheck, ShieldCheck, FileText, ClipboardList, MapPin, Clock, ExternalLink, Newspaper,
+  Briefcase, Calendar, Compass, Lightbulb, Phone, ChevronDown, BadgeCheck, Mail,
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button } from '../components/ui/button';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from '../components/ui/dialog';
-import {
-  Sheet, SheetContent, SheetHeader, SheetTitle,
-} from '../components/ui/sheet';
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuItem,
-} from '../components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '../components/ui/avatar';
 import { Skeleton } from '../components/ui/skeleton';
-import SiteFooter from '../components/SiteFooter';
+import HeroIlustrasi from '../components/HeroIlustrasi';
+import KartuBerita, { type BeritaRingkas } from '../components/KartuBerita';
+import PublicLayout, { Kosong } from '../components/PublicLayout';
+import { Lambang } from '../components/SiteHeader';
 import api from '../lib/api';
 import { useSiteConfig } from '../hooks/useSiteConfig';
 
@@ -33,10 +21,6 @@ const ICON_MAP: Record<string, React.ElementType> = {
   Calendar, Eye,
 };
 
-interface Berita {
-  id: string; judul: string; slug: string;
-  ringkasan: string | null; imageUrl: string | null; publishedAt: string | null; kategori?: string | null;
-}
 interface DokumenItem { id: string; judul: string; linkDrive: string }
 interface AgendaItem  { id: string; judul: string; waktu: string; lokasi: string | null }
 
@@ -45,12 +29,6 @@ interface GuruProfil { id: string; nama: string; mataPelajaran: string; fotoUrl:
 
 // Jumlah guru yang tampil sebelum tombol "Semua guru" ditekan
 const GURU_AWAL = 8;
-
-const DASHBOARD_LINKS = [
-  { to: '/dashboard-publik/kehadiran', icon: CalendarCheck, label: 'Dashboard Kehadiran' },
-  { to: '/dashboard-publik/potensi',   icon: ShieldCheck,   label: 'Dashboard Potensi' },
-  { to: '/dashboard-publik/tugas',     icon: ClipboardList, label: 'Dashboard Tugas' },
-];
 
 const TOMBOL_TERANG = 'inline-flex items-center gap-2 rounded-full bg-bone-200 px-6 py-3 font-semibold text-ink shadow-lg shadow-ink/25 transition hover:bg-white';
 const TOMBOL_GARIS  = 'inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 font-semibold text-white transition hover:bg-white/10';
@@ -75,11 +53,6 @@ const DEFAULT_MISI = [
 ];
 
 const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-
-const formatTanggal = (iso: string | null) => {
-  if (!iso) return '';
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-};
 
 // Animasi muncul saat elemen masuk viewport
 function Reveal({ children, delay = 0, className }: { children: React.ReactNode; delay?: number; className?: string }) {
@@ -108,121 +81,21 @@ function SectionHeading({ eyebrow, title, desc, center }: { eyebrow: string; tit
   );
 }
 
-// Logo sekolah, atau ikon bila logo belum diunggah admin
-function Lambang({ logoUrl, nama, className }: { logoUrl?: string; nama: string; className: string }) {
-  return logoUrl ? (
-    <img src={logoUrl} alt={`Logo ${nama}`} className={`${className} shrink-0 rounded-full bg-white object-contain p-0.5`} />
-  ) : (
-    <span className={`${className} grid shrink-0 place-items-center rounded-full bg-navy-700 text-white`} aria-hidden="true">
-      <GraduationCap className="h-1/2 w-1/2" />
-    </span>
-  );
-}
-
-function Kosong({ icon: Icon, judul, teks }: { icon: React.ElementType; judul: string; teks: string }) {
-  return (
-    <div className="mt-12 rounded-3xl border border-dashed border-bone-300 bg-white py-16 text-center">
-      <Icon className="mx-auto mb-3 h-12 w-12 text-navy-300" />
-      <p className="font-display font-bold text-ink">{judul}</p>
-      <p className="mt-1 text-sm text-ink/60">{teks}</p>
-    </div>
-  );
-}
-
-function KartuBerita({ item, utama }: { item: Berita; utama?: boolean; key?: React.Key }) {
-  return (
-    <Link
-      to={`/berita/${item.slug}`}
-      className={`group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-bone-200 transition hover:shadow-xl ${utama ? 'block' : 'flex gap-5 p-4'}`}
-    >
-      <div className={`shrink-0 overflow-hidden ${utama ? 'aspect-[16/9]' : 'h-28 w-28 rounded-2xl sm:w-44'}`}>
-        {item.imageUrl ? (
-          <img src={item.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-        ) : (
-          <div className="relative grid h-full w-full place-items-center bg-gradient-to-br from-navy-700 to-navy-950">
-            <div className="bg-kawung absolute inset-0 text-white opacity-15" />
-            <Newspaper className="h-10 w-10 text-white/70" />
-          </div>
-        )}
-      </div>
-      <div className={utama ? 'p-7' : 'min-w-0 py-1'}>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink/60">
-          <span className="font-semibold uppercase tracking-wider text-navy-600">{item.kategori || 'Berita'}</span>
-          {item.publishedAt && <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {formatTanggal(item.publishedAt)}</span>}
-        </p>
-        <h3 className={`mt-2 font-display font-bold leading-snug text-ink group-hover:text-navy-700 ${utama ? 'text-2xl' : 'line-clamp-2 text-lg'}`}>{item.judul}</h3>
-        {utama && item.ringkasan && <p className="mt-3 line-clamp-3 leading-relaxed text-ink/70">{item.ringkasan}</p>}
-      </div>
-    </Link>
-  );
-}
-
 export default function LandingPage() {
-  const [beritaList, setBeritaList]         = useState<Berita[]>([]);
+  const [beritaList, setBeritaList]         = useState<BeritaRingkas[]>([]);
   const [isLoadingBerita, setIsLoadingBerita] = useState(true);
   const [dokumenList, setDokumenList]        = useState<DokumenItem[]>([]);
   const [agendaList, setAgendaList]          = useState<AgendaItem[]>([]);
-  const [mobileOpen, setMobileOpen]          = useState(false);
-  const [activeSection, setActiveSection]    = useState('beranda');
-  const [scrolled, setScrolled]              = useState(false);
-  const [aksesModal, setAksesModal]          = useState<{ open: boolean; jenis: 'guru' | 'siswa' | 'lapor' | null }>({ open: false, jenis: null });
-  const [kodeInput, setKodeInput]            = useState('');
-  const [aksesLoading, setAksesLoading]      = useState(false);
-  const kodeRef                              = useRef<HTMLInputElement>(null);
   const [guruProfil, setGuruProfil]          = useState<GuruProfil[]>([]);
   const [isLoadingGuru, setIsLoadingGuru]    = useState(true);
   const [semuaGuru, setSemuaGuru]            = useState(false);
   const [logoMitra, setLogoMitra]            = useState<{ id: string; nama: string; imageUrl: string; linkUrl: string | null }[]>([]);
   const [logoGagal, setLogoGagal]            = useState<Set<string>>(new Set());
   const navigate = useNavigate();
-
-  const bukaModalAkses = (jenis: 'guru' | 'siswa' | 'lapor') => {
-    setKodeInput('');
-    setAksesModal({ open: true, jenis });
-    setMobileOpen(false);
-    setTimeout(() => kodeRef.current?.focus(), 100);
-  };
-
-  const verifikasiKode = async () => {
-    if (kodeInput.length !== 6) {
-      toast.error('Kode akses harus 6 karakter');
-      return;
-    }
-    setAksesLoading(true);
-    try {
-      await api.post('/api/presensi/verify-akses', { jenis: aksesModal.jenis, kode: kodeInput });
-      if (aksesModal.jenis === 'lapor') {
-        sessionStorage.setItem('lapor_ok', '1');
-        setAksesModal({ open: false, jenis: null });
-        navigate('/lapor');
-      } else {
-        sessionStorage.setItem(`presensi_${aksesModal.jenis}_ok`, '1');
-        setAksesModal({ open: false, jenis: null });
-        navigate(`/presensi/${aksesModal.jenis}`);
-      }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Kode akses salah');
-    } finally {
-      setAksesLoading(false);
-    }
-  };
+  const { hash } = useLocation();
 
   const cfg        = useSiteConfig();
   const schoolName = cfg.namaSekolah || 'Portal Sekolah';
-
-  useEffect(() => {
-    const SECTIONS = ['kontak', 'berita', 'guru', 'profil', 'beranda'];
-    const onScroll = () => {
-      setScrolled(window.scrollY > 20);
-      for (const id of SECTIONS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= 120) { setActiveSection(id); break; }
-      }
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     api.get('/api/berita?limit=4')
@@ -237,6 +110,11 @@ export default function LandingPage() {
       .finally(() => setIsLoadingGuru(false));
     api.get('/api/logo-mitra').then((r: any) => setLogoMitra(Array.isArray(r) ? r : [])).catch(() => {});
   }, []);
+
+  // Tautan seperti /#guru dari halaman lain; diulang setelah data termuat karena tinggi halaman berubah
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, isLoadingGuru, isLoadingBerita]);
 
   const fiturItems: FiturItem[] = (() => {
     try {
@@ -261,11 +139,6 @@ export default function LandingPage() {
   // Logo yang file-nya gagal dimuat disembunyikan, bukan tampil sebagai teks alt
   const logoTampil = logoMitra.filter(l => !logoGagal.has(l.id));
   const logoMarquee = logoTampil.length >= 4;
-
-  const navLink = (active: boolean) =>
-    `rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-navy-50 hover:text-navy-700 ${
-      active ? 'text-navy-700 font-semibold' : 'text-ink/75'
-    }`;
 
   const wilayah = cfg.alamat?.replace(/\s*\n\s*/g, ', ');
   const identitas = [
@@ -293,185 +166,16 @@ export default function LandingPage() {
   const adaDokumenAgenda = dokumenList.length > 0 || agendaList.length > 0;
 
   return (
-    <div className="tema-navi bg-bone-50 font-body text-ink/80 antialiased selection:bg-navy-200 selection:text-ink">
-
-      {/* ══════════ BILAH INFORMASI ══════════ */}
-      <div className="hidden bg-ink text-xs text-bone-100/80 md:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-2">
-          <div className="flex items-center gap-5">
-            {cfg.telepon && (
-              <a href={`tel:${cfg.telepon.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-1.5 hover:text-white">
-                <Phone className="h-3.5 w-3.5 text-bone-300" /> {cfg.telepon}
-              </a>
-            )}
-            {cfg.email && (
-              <a href={`mailto:${cfg.email}`} className="inline-flex items-center gap-1.5 hover:text-white">
-                <Mail className="h-3.5 w-3.5 text-bone-300" /> {cfg.email}
-              </a>
-            )}
-          </div>
-          <span className="truncate">{cfg.tagline || `Website resmi ${schoolName}`}</span>
-        </div>
-      </div>
-
-      {/* ══════════ HEADER ══════════ */}
-      <header className={`sticky top-0 z-40 border-b border-bone-200 bg-bone-50/95 backdrop-blur transition-shadow ${scrolled ? 'shadow-lg shadow-ink/5' : ''}`}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
-          <button onClick={() => scrollTo('beranda')} className="flex min-w-0 items-center gap-3 text-left">
-            <Lambang logoUrl={cfg.logoUrl} nama={schoolName} className="h-11 w-11" />
-            <span className="min-w-0">
-              <span className="block truncate font-display text-base font-extrabold leading-tight text-ink sm:text-lg">{schoolName}</span>
-              {cfg.jenjang && <span className="block truncate text-xs text-ink/60">Jenjang {cfg.jenjang}</span>}
-            </span>
-          </button>
-
-          <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Navigasi utama">
-            {[
-              { label: 'Beranda', id: 'beranda' },
-              { label: 'Profil',  id: 'profil' },
-              { label: 'Guru',    id: 'guru' },
-              { label: 'Berita',  id: 'berita' },
-              { label: 'Kontak',  id: 'kontak' },
-            ].map(n => (
-              <button key={n.id} onClick={() => scrollTo(n.id)} className={navLink(activeSection === n.id)}>{n.label}</button>
-            ))}
-            <button onClick={() => bukaModalAkses('lapor')} className={navLink(false)}>Lapor</button>
-
-            {/* ── Dropdown Dashboard ── */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className={`${navLink(false)} inline-flex items-center gap-1`}>Dashboard <ChevronDown className="h-3.5 w-3.5" /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="tema-navi min-w-[230px] rounded-xl p-1.5">
-                {DASHBOARD_LINKS.map(({ to, icon: Icon, label }) => (
-                  <DropdownMenuItem key={to} asChild>
-                    <Link to={to} className="flex items-center gap-3 rounded-lg py-2 font-medium">
-                      <Icon className="h-4 w-4 shrink-0 text-navy-700" /> {label}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* ── Dropdown Presensi ── */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className={`${navLink(false)} inline-flex items-center gap-1`}>Presensi <ChevronDown className="h-3.5 w-3.5" /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="tema-navi min-w-[190px] rounded-xl p-1.5">
-                <DropdownMenuItem onSelect={() => bukaModalAkses('guru')} className="flex cursor-pointer items-center gap-3 rounded-lg py-2 font-medium">
-                  <GraduationCap className="h-4 w-4 text-navy-700" /> Presensi Guru
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => bukaModalAkses('siswa')} className="flex cursor-pointer items-center gap-3 rounded-lg py-2 font-medium">
-                  <Users className="h-4 w-4 text-navy-700" /> Presensi Siswa
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <Link to="/login" className="hidden items-center gap-2 whitespace-nowrap rounded-full bg-navy-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-900 sm:inline-flex">
-              <LogIn className="h-4 w-4" /> Login Portal
-            </Link>
-            <button onClick={() => setMobileOpen(true)} aria-label="Buka menu" className="grid h-10 w-10 place-items-center rounded-lg text-ink hover:bg-navy-50 xl:hidden">
-              <Menu className="h-6 w-6" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ══════════ MOBILE MENU → Sheet ══════════ */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="tema-navi font-body w-[300px] p-0 flex flex-col bg-surface" showCloseButton>
-          <SheetHeader className="px-5 pt-5 pb-4 border-b border-outline-variant/30">
-            <SheetTitle className="text-primary font-extrabold tracking-tight text-lg flex items-center gap-2">
-              {cfg.logoUrl && <img src={cfg.logoUrl} alt={schoolName} className="w-7 h-7 rounded object-contain" />}
-              {schoolName}
-            </SheetTitle>
-          </SheetHeader>
-
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-            {[
-              { label: 'Beranda',     id: 'beranda',  icon: Home },
-              { label: 'Profil',      id: 'profil',   icon: Users },
-              { label: 'Daftar Guru', id: 'guru',     icon: GraduationCap },
-              { label: 'Berita',      id: 'berita',   icon: Newspaper },
-              { label: 'Kontak',      id: 'kontak',   icon: Phone },
-            ].map(n => {
-              const NavIcon = n.icon;
-              return (
-                <button
-                  key={n.label}
-                  onClick={() => { scrollTo(n.id); setMobileOpen(false); }}
-                  className={`flex items-center gap-3 w-full text-left text-sm font-semibold py-2.5 px-3 rounded-lg transition-colors ${
-                    activeSection === n.id
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-on-surface-variant hover:text-primary hover:bg-surface-container'
-                  }`}
-                >
-                  <NavIcon className="w-4 h-4 shrink-0" /> {n.label}
-                </button>
-              );
-            })}
-
-            <div className="border-t border-outline-variant/30 pt-3 mt-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant px-3 mb-1">Dashboard</p>
-              {DASHBOARD_LINKS.map(({ to, icon: Icon, label }) => (
-                <Link
-                  key={to} to={to}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 w-full text-sm font-semibold py-2.5 px-3 rounded-lg transition-colors text-on-surface-variant hover:text-primary hover:bg-surface-container"
-                >
-                  <Icon className="w-4 h-4 shrink-0" /> {label}
-                </Link>
-              ))}
-            </div>
-
-            <div className="border-t border-outline-variant/30 pt-3 mt-3">
-              <button
-                onClick={() => bukaModalAkses('lapor')}
-                className="flex items-center gap-3 w-full text-left text-sm font-semibold py-2.5 px-3 rounded-lg transition-colors text-on-surface-variant hover:text-primary hover:bg-surface-container"
-              >
-                <ShieldCheck className="w-4 h-4 shrink-0" /> Lapor Potensi
-              </button>
-            </div>
-
-            <div className="border-t border-outline-variant/30 pt-3 mt-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant px-3 mb-1">Presensi</p>
-              <button
-                onClick={() => bukaModalAkses('guru')}
-                className="flex items-center gap-3 w-full text-left text-sm font-semibold py-2.5 px-3 rounded-lg transition-colors text-on-surface-variant hover:text-primary hover:bg-surface-container"
-              >
-                <GraduationCap className="w-4 h-4 shrink-0" /> Presensi Guru
-              </button>
-              <button
-                onClick={() => bukaModalAkses('siswa')}
-                className="flex items-center gap-3 w-full text-left text-sm font-semibold py-2.5 px-3 rounded-lg transition-colors text-on-surface-variant hover:text-primary hover:bg-surface-container"
-              >
-                <Users className="w-4 h-4 shrink-0" /> Presensi Siswa
-              </button>
-            </div>
-          </div>
-
-          <div className="px-4 pb-5 pt-3 border-t border-outline-variant/30">
-            <Button onClick={() => { setMobileOpen(false); navigate('/login'); }} className="w-full gap-2 h-11 rounded-xl">
-              <LogIn className="w-4 h-4" /> Login Portal
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
-
+    <PublicLayout>
       {/* ══════════ HERO ══════════ */}
       <section id="beranda" className="relative isolate scroll-mt-24 overflow-hidden bg-navy-950 text-white">
-        {cfg.heroImageUrl && (
-          <img src={cfg.heroImageUrl} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-        )}
-        <div className={`absolute inset-0 -z-10 bg-gradient-to-br from-navy-700 via-navy-900 to-ink ${cfg.heroImageUrl ? 'opacity-90' : ''}`} />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-navy-700 via-navy-900 to-navy-950" />
         <div className="bg-kawung absolute inset-0 -z-10 text-white opacity-[0.05]" />
         <div className="absolute -right-32 -top-40 -z-10 h-[34rem] w-[34rem] rounded-full bg-navy-300/20 blur-3xl" />
         <div className="absolute -bottom-48 -left-24 -z-10 h-96 w-96 rounded-full bg-bone-200/10 blur-3xl" />
+        <HeroIlustrasi className="absolute inset-x-0 bottom-0 -z-10 h-80 w-full lg:h-[27.5rem]" />
 
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-32 pt-14 lg:grid-cols-12 lg:pb-40 lg:pt-24">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 pb-80 pt-14 lg:grid-cols-12 lg:pb-64 lg:pt-20">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -677,7 +381,7 @@ export default function LandingPage() {
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="mx-auto aspect-square w-full max-w-44 rounded-3xl" />)}
           </div>
         ) : guruProfil.length === 0 ? (
-          <Kosong icon={GraduationCap} judul="Data guru belum tersedia" teks="Profil tenaga pendidik akan segera ditampilkan." />
+          <Kosong className="mt-12" icon={GraduationCap} judul="Data guru belum tersedia" teks="Profil tenaga pendidik akan segera ditampilkan." />
         ) : (
           <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
             {(semuaGuru ? guruProfil : guruProfil.slice(0, GURU_AWAL)).map(guru => (
@@ -714,10 +418,10 @@ export default function LandingPage() {
               </div>
             </div>
           ) : !beritaUtama ? (
-            <Kosong icon={Newspaper} judul="Belum ada berita" teks="Berita dan pengumuman sekolah akan tampil di sini." />
+            <Kosong className="mt-12" icon={Newspaper} judul="Belum ada berita" teks="Berita dan pengumuman sekolah akan tampil di sini." />
           ) : (
             <div className="mt-12 grid items-start gap-6 lg:grid-cols-2">
-              <KartuBerita item={beritaUtama} utama />
+              <KartuBerita item={beritaUtama} varian="utama" />
               {beritaLain.length > 0 && (
                 <div className="grid content-start gap-4">
                   {beritaLain.map(item => <KartuBerita key={item.id} item={item} />)}
@@ -862,69 +566,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <SiteFooter />
-
-      {/* ══════════ MODAL KODE AKSES → Shadcn Dialog ══════════ */}
-      <Dialog
-        open={aksesModal.open}
-        onOpenChange={(open) => !open && setAksesModal({ open: false, jenis: null })}
-      >
-        <DialogContent className="tema-navi font-body max-w-sm rounded-2xl p-6 gap-0" showCloseButton={false}>
-          <DialogHeader className="mb-5">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center shrink-0 shadow-md shadow-primary/25">
-                <KeyRound className="w-5 h-5 text-white" />
-              </div>
-              <div className="flex-1">
-                <DialogTitle className="text-base text-left">
-                  {aksesModal.jenis === 'lapor' ? 'Kode Akses Lapor' : 'Kode Akses Presensi'}
-                </DialogTitle>
-                <p className="text-xs text-left text-on-surface-variant mt-0.5">
-                  {aksesModal.jenis === 'guru' ? 'Presensi Guru' : aksesModal.jenis === 'siswa' ? 'Presensi Siswa' : 'Lapor Potensi Siswa'}
-                </p>
-              </div>
-              <button
-                className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant transition-colors"
-                onClick={() => setAksesModal({ open: false, jenis: null })}
-                aria-label="Tutup"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </DialogHeader>
-
-          <div className="space-y-2 mb-5">
-            <label className="text-sm font-semibold text-on-surface">Masukkan kode akses 6 karakter</label>
-            <input
-              ref={kodeRef}
-              type="text"
-              maxLength={6}
-              value={kodeInput}
-              onChange={e => setKodeInput(e.target.value.toUpperCase())}
-              onKeyDown={e => e.key === 'Enter' && verifikasiKode()}
-              placeholder="Contoh: ABC123"
-              className="w-full px-4 py-3.5 rounded-xl border border-outline-variant bg-surface text-on-surface text-center text-xl font-mono tracking-[0.4em] placeholder:tracking-normal placeholder:text-sm placeholder:font-sans placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all"
-            />
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => setAksesModal({ open: false, jenis: null })}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-outline-variant text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors"
-            >
-              Batal
-            </button>
-            <button
-              onClick={verifikasiKode}
-              disabled={aksesLoading || kodeInput.length !== 6}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-            >
-              {aksesLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {aksesLoading ? 'Memverifikasi...' : 'Masuk'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </PublicLayout>
   );
 }

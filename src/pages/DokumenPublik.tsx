@@ -1,96 +1,80 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ExternalLink, Home, Loader2 } from 'lucide-react';
-import SiteFooter from '../components/SiteFooter';
+import { ExternalLink, FileText } from 'lucide-react';
+import PublicLayout, { Kosong, Memuat, PageHeader } from '../components/PublicLayout';
+import { ErrorState } from '../components/ui/ErrorState';
 import api from '../lib/api';
-import { useSiteConfig } from '../hooks/useSiteConfig';
 
 interface Dokumen { id: string; judul: string; linkDrive: string }
 
-const ICON_COLORS = [
-  { bg: 'bg-blue-50',   text: 'text-blue-600',   hover: 'group-hover:bg-blue-600' },
-  { bg: 'bg-red-50',    text: 'text-red-600',     hover: 'group-hover:bg-red-600' },
-  { bg: 'bg-green-50',  text: 'text-green-600',   hover: 'group-hover:bg-green-600' },
-  { bg: 'bg-purple-50', text: 'text-purple-600',  hover: 'group-hover:bg-purple-600' },
-  { bg: 'bg-amber-50',  text: 'text-amber-600',   hover: 'group-hover:bg-amber-600' },
-  { bg: 'bg-cyan-50',   text: 'text-cyan-600',    hover: 'group-hover:bg-cyan-600' },
-];
-
 export default function DokumenPublik() {
-  const [dokumen, setDokumen]       = useState<Dokumen[]>([]);
-  const [isLoading, setIsLoading]   = useState(true);
-  const cfg = useSiteConfig();
-  const schoolName = cfg.namaSekolah || 'Portal Sekolah';
+  const [dokumen, setDokumen]     = useState<Dokumen[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg]   = useState<string | null>(null);
 
-  useEffect(() => {
-    api.get('/api/dokumen')
-      .then((r: any) => setDokumen(Array.isArray(r) ? r : []))
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
+  const muat = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setErrorMsg(null);
+      const r = await api.get('/api/dokumen');
+      setDokumen(Array.isArray(r) ? r : []);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Gagal memuat dokumen');
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
+  useEffect(() => { muat(); }, [muat]);
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant px-4 md:px-20 py-5">
-        <div className="max-w-screen-2xl mx-auto flex items-center justify-between">
-          <div>
-            <p className="text-xs text-on-surface-variant uppercase tracking-widest font-semibold">{schoolName}</p>
-            <h1 className="text-2xl font-bold text-on-surface tracking-tight mt-0.5">Dokumen Sekolah</h1>
-          </div>
-          <Link to="/" className="flex items-center gap-2 text-sm font-medium text-primary hover:opacity-80 transition-opacity">
-            <Home className="w-4 h-4" /> Beranda
-          </Link>
+    <PublicLayout>
+      <PageHeader
+        title="Dokumen Sekolah"
+        desc="Dokumen dan formulir sekolah yang dapat dibuka oleh umum."
+        jejak={[{ label: 'Dokumen' }]}
+      />
+
+      <div className="relative z-10 mx-auto -mt-12 max-w-7xl px-6 pb-24">
+        <div className="rounded-3xl bg-white p-4 shadow-xl shadow-ink/10 ring-1 ring-bone-200 sm:p-6">
+          {isLoading ? (
+            <Memuat teks="Memuat dokumen..." />
+          ) : errorMsg ? (
+            <ErrorState message={errorMsg} onRetry={muat} />
+          ) : dokumen.length === 0 ? (
+            <Kosong icon={FileText} judul="Belum ada dokumen" teks="Belum ada dokumen yang dipublikasikan.">
+              <Link to="/" className="inline-flex rounded-full bg-navy-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900">
+                Kembali ke Beranda
+              </Link>
+            </Kosong>
+          ) : (
+            <>
+              <p className="px-2 pb-4 text-sm text-ink/60">{dokumen.length} dokumen tersedia</p>
+              <ul className="grid gap-3 md:grid-cols-2">
+                {dokumen.map(doc => (
+                  <li key={doc.id}>
+                    <a
+                      href={doc.linkDrive}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex h-full items-center gap-4 rounded-2xl p-4 ring-1 ring-bone-200 transition hover:bg-bone-100"
+                    >
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-navy-50 text-navy-700 transition group-hover:bg-navy-700 group-hover:text-white">
+                        <FileText className="h-6 w-6" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-display font-bold leading-snug text-ink">{doc.judul}</span>
+                        <span className="mt-0.5 block text-xs text-ink/60">Google Drive</span>
+                      </span>
+                      <ExternalLink className="h-5 w-5 shrink-0 text-ink/40 transition group-hover:text-navy-700" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      </header>
-
-      {/* Content */}
-      <main className="flex-1 px-4 md:px-20 py-12 max-w-screen-2xl mx-auto w-full">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          </div>
-        ) : dokumen.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 space-y-3">
-            <FileText className="w-12 h-12 text-outline" />
-            <p className="text-on-surface-variant font-medium">Belum ada dokumen yang dipublikasikan.</p>
-            <Link to="/" className="text-sm text-primary hover:underline">Kembali ke Beranda</Link>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm text-on-surface-variant mb-8">{dokumen.length} dokumen tersedia</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {dokumen.map((doc, idx) => {
-                const color = ICON_COLORS[idx % ICON_COLORS.length];
-                return (
-                  <a
-                    key={doc.id}
-                    href={doc.linkDrive}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-4 p-5 bg-surface-container-lowest border border-outline-variant/30 rounded-xl card-hover shadow-[0px_4px_20px_rgba(0,0,0,0.04)]"
-                  >
-                    <div className={`w-12 h-12 rounded-lg ${color.bg} ${color.text} ${color.hover} group-hover:text-white flex items-center justify-center shrink-0 transition-all`}>
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                        {doc.judul}
-                      </h3>
-                      <p className="text-xs text-on-surface-variant mt-0.5 flex items-center gap-1">
-                        <ExternalLink className="w-3 h-3" /> Google Drive
-                      </p>
-                    </div>
-                    <ExternalLink className="w-4 h-4 text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                  </a>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

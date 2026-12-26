@@ -1,0 +1,52 @@
+# REQ-010: Penerapan Tampilan Navi ke Semua Halaman
+
+**Status:** 🚧 In Progress
+**Last Updated:** 2026-12-26
+
+Acuan desain: `src/pages/LandingPage.tsx`. Palet navi, putih tulang, hitam; judul Plus Jakarta Sans, teks Instrument Sans; motif kawung; kartu `rounded-3xl` di halaman publik.
+
+## Aturan
+- Hanya tampilan. Logika, API, dan alur tidak diubah.
+- Satu langkah = satu perubahan yang bisa diperiksa dan di-commit sendiri. Lanjut setelah disetujui pemilik.
+- Warna status (hijau hadir, kuning izin, merah alfa/error) tetap.
+- Tiap langkah: typecheck, build, cek layar 390 px dan 1440 px, serta modal dan menu di halaman itu.
+
+## Langkah
+
+### 0. Landing page ✅
+Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.tsx`).
+
+### 1. Kerangka publik + Berita & Dokumen ✅
+- `SiteHeader`: header, menu ponsel, dan modal kode akses. Menu dari halaman lain membuka `/#profil`, `/#guru`, `/#kontak`.
+- `PublicLayout` (kerangka), `PageHeader` (pita judul), `Kosong`, `Memuat` di `src/components/PublicLayout.tsx`. Pakai ini untuk halaman publik berikutnya.
+- `KartuBerita`: satu kartu berita untuk landing, daftar, dan detail.
+- Diterapkan ke `BeritaList`, `BeritaDetail`, `DokumenPublik`, `NotFoundPage`.
+
+### 2. Login
+- `LoginPage`: panel navi dengan `HeroIlustrasi` menggantikan foto hero.
+- Setelah ini kolom "foto hero" di `SiteSettings` tidak dipakai lagi; hapus dari formulir (kolom database dibiarkan).
+
+### 3. Dashboard publik & Lapor
+- `DashboardKehadiran`, `DashboardPotensi`, `DashboardTugas`, `LaporPotensi`, termasuk warna grafik.
+
+### 4. Token global + kerangka dashboard
+- Pindahkan nilai `.tema-navi` ke token global di `src/index.css`, lalu hapus kelas sementara itu.
+- `DashboardLayout` (sidebar, topbar) dan komponen `src/components/ui/`.
+- Dampak paling luas: semua halaman login, kiosk, dan halaman ujian ikut berganti warna. Rilis saat tidak ada ujian berlangsung.
+
+### 5. Kiosk presensi
+- `PresensiGuruKiosk`, `PresensiSiswaKiosk`. Uji kamera dan kode akses di HP asli.
+
+### 6. Halaman siswa
+- `SiswaDashboard`, `ExamList`, `HasilUjian`, `RiwayatNilai`, `RiwayatNilaiSiswa`.
+
+### 7. Halaman guru
+- `GuruDashboard`, `BuatUjian`, `KelolaSoal`, `DaftarUjian`, `KoreksiUraian`, `RekapNilai`, `NilaiTugas`, `InputAbsensi`, `Students`, `Attendance`.
+
+### 8. Halaman admin
+- `AdminDashboard`, `ManageUsers`, `PresensiAdmin`, `AdminPotensi`, `AdminNilaiTugas`, `AdminUjianList`, `CmsManage`, `DokumenAgendaAdmin`, `SiteSettings`, `StatsAdmin`, `ActivityLog`.
+
+### 9. Halaman ujian
+- `TakeExam`: rapikan sisa warna saja. Ukuran huruf soal, timer, dan anti-cheat tidak disentuh. Uji satu sesi ujian penuh.
+
+Tidak termasuk: `AlumniRegister` dan `AlumniTracer` (rutenya sedang disembunyikan).

@@ -19,6 +19,7 @@
 | REQ-007 | [dashboard-kehadiran.md](requirements/REQ-007-dashboard-kehadiran.md) | Dashboard Kehadiran Siswa (publik, rekap hadir/sakit/izin/alfa) | 📝 Planned |
 | REQ-008 | [dashboard-potensi.md](requirements/REQ-008-dashboard-potensi.md) | Dashboard Potensi (kebaikan & pelanggaran siswa, form lapor, export DOCX) | 📝 Planned |
 | REQ-009 | [dashboard-tugas.md](requirements/REQ-009-dashboard-tugas.md) | Dashboard Tugas & Nilai (ujian online + input tugas manual guru) | 📝 Planned |
+| REQ-010 | [tampilan-navi.md](requirements/REQ-010-tampilan-navi.md) | Penerapan tampilan navi ke semua halaman (bertahap) | 🚧 In Progress |
 
 ---
 
