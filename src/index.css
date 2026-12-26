@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 
@@ -18,6 +18,24 @@
 @theme {
   /* — Font — */
   --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+
+  /* — Font & palet halaman depan: navi, putih tulang, hitam — */
+  --font-body: "Instrument Sans", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-navy-50: #f0f3f9;
+  --color-navy-100: #dde4f0;
+  --color-navy-200: #bccae0;
+  --color-navy-300: #8fa5c8;
+  --color-navy-600: #2a4a80;
+  --color-navy-700: #1d3869;
+  --color-navy-800: #162c54;
+  --color-navy-900: #102141;
+  --color-navy-950: #0a162d;
+  --color-bone-50: #fbf9f4;
+  --color-bone-100: #f5f1e8;
+  --color-bone-200: #eae3d4;
+  --color-bone-300: #dccfb8;
+  --color-ink: #0d0d0f;
 
   /* — Colors — */
   --color-primary: #0877bb;
@@ -160,6 +178,29 @@
 }
 
 /* ─── Landing page utilities ─── */
+
+/* Mengganti token biru dengan navi hanya di halaman depan (termasuk modal & menu
+   yang dirender di luar halaman), tanpa memengaruhi dashboard dan ujian. */
+.tema-navi {
+  --color-primary: #1d3869;
+  --color-primary-container: #102141;
+  --color-background: #fbf9f4;
+  --color-surface: #fbf9f4;
+  --color-surface-container: #f5f1e8;
+  --color-muted: #eae3d4;
+  --color-accent: #f0f3f9;
+  --color-on-surface: #0d0d0f;
+  --color-ring: #1d3869;
+}
+
+/* Motif kawung tipis sebagai tekstur latar; warna mengikuti currentColor. */
+@utility bg-kawung {
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cellipse cx='24' cy='12' rx='6' ry='10'/%3E%3Cellipse cx='24' cy='36' rx='6' ry='10'/%3E%3Cellipse cx='12' cy='24' rx='10' ry='6'/%3E%3Cellipse cx='36' cy='24' rx='10' ry='6'/%3E%3Ccircle cx='24' cy='24' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='48' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='48' r='1.6' fill='black'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cellipse cx='24' cy='12' rx='6' ry='10'/%3E%3Cellipse cx='24' cy='36' rx='6' ry='10'/%3E%3Cellipse cx='12' cy='24' rx='10' ry='6'/%3E%3Cellipse cx='36' cy='24' rx='10' ry='6'/%3E%3Ccircle cx='24' cy='24' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='48' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='48' r='1.6' fill='black'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 48px 48px;
+  mask-size: 48px 48px;
+}
 
 .hero-gradient {
   background: linear-gradient(135deg, #1a9ad6 0%, #0877bb 100%);

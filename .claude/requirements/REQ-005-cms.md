@@ -1,7 +1,7 @@
 # REQ-005: Content Management System (CMS)
 
 **Status:** ✅ Implemented  
-**Last Updated:** 2026-06-06
+**Last Updated:** 2026-12-26
 
 ---
 
@@ -101,6 +101,12 @@ Backend:
 ---
 
 ## 🐛 Known Issues
+
+### Landing Page Mengikuti Template websekolah-lite (2026-12-26)
+- **Change:** Tata letak baru dengan palet navi, putih tulang, dan hitam; slider guru diganti grid; peta pindah dari footer ke section Kontak
+- **Belum ada:** Galeri dan NPSN (belum ada datanya di database)
+- **Catatan:** Token warna `navy-*`, `bone-*`, `ink` dan kelas `.tema-navi` ada di `src/index.css`; dashboard dan ujian tetap memakai token lama
+- **File Changed:** `src/pages/LandingPage.tsx`, `src/components/SiteFooter.tsx`, `src/index.css`
 
 ### Landing Page Layout Update (2026-06-04)
 - **Change:** Foto sekolah di kiri, Visi & Misi di kanan (grid 2 kolom)
