@@ -582,6 +582,16 @@ export default function TakeExam() {
         </div>
       </header>
 
+      {/* Di ponsel, tanda simpan di kepala halaman disembunyikan. Bilah ini menggantikannya saat ada masalah. */}
+      {(!isOnline || saveStatus === 'error') && (
+        <div role="alert" className="sm:hidden flex items-start gap-2.5 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-sm text-amber-900 shrink-0 z-20">
+          {isOnline ? <CloudOff className="w-4 h-4 mt-0.5 shrink-0" /> : <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />}
+          <p>
+            <strong>{isOnline ? 'Belum tersimpan.' : 'Offline.'}</strong> Jawaban terakhir mungkin belum terkirim, tetapi tetap ada di perangkat ini. Periksa koneksi internet.
+          </p>
+        </div>
+      )}
+
       {/* Anti-cheat warning bar */}
       {isWarningVisible && latestViolation && (
         <div className="bg-red-50 border-b border-red-200 px-4 sm:px-6 py-3 shrink-0 z-20">

@@ -66,6 +66,7 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 
 ### 9. Halaman ujian ✅
 - `TakeExam`: sisa warna lama diganti dan semua teks berbahasa Indonesia. Ukuran huruf soal, timer, anti-cheat, dan penyimpanan jawaban tidak disentuh.
+- Di ponsel, bilah kuning muncul di bawah kepala halaman saat offline atau jawaban gagal terkirim. Sebelumnya tandanya disembunyikan.
 - Tombol tanda tanya di kepala halaman dihapus karena tidak melakukan apa pun saat ditekan.
 
 Tidak termasuk: `AlumniRegister` dan `AlumniTracer` (rutenya sedang disembunyikan).
