@@ -64,6 +64,7 @@ export const ModelName = {
   SesiUjian: 'SesiUjian',
   Jawaban: 'Jawaban',
   Pelanggaran: 'Pelanggaran',
+  PerangkatUjian: 'PerangkatUjian',
   PresensiGuru: 'PresensiGuru',
   PresensiSiswa: 'PresensiSiswa',
   AbsensiSiswa: 'AbsensiSiswa',
@@ -281,6 +282,15 @@ export const PelanggaranScalarFieldEnum = {
 } as const
 
 export type PelanggaranScalarFieldEnum = (typeof PelanggaranScalarFieldEnum)[keyof typeof PelanggaranScalarFieldEnum]
+
+
+export const PerangkatUjianScalarFieldEnum = {
+  sesiId: 'sesiId',
+  perangkat: 'perangkat',
+  dibuatAt: 'dibuatAt'
+} as const
+
+export type PerangkatUjianScalarFieldEnum = (typeof PerangkatUjianScalarFieldEnum)[keyof typeof PerangkatUjianScalarFieldEnum]
 
 
 export const PresensiGuruScalarFieldEnum = {
@@ -728,6 +738,14 @@ export const PelanggaranOrderByRelevanceFieldEnum = {
 } as const
 
 export type PelanggaranOrderByRelevanceFieldEnum = (typeof PelanggaranOrderByRelevanceFieldEnum)[keyof typeof PelanggaranOrderByRelevanceFieldEnum]
+
+
+export const PerangkatUjianOrderByRelevanceFieldEnum = {
+  sesiId: 'sesiId',
+  perangkat: 'perangkat'
+} as const
+
+export type PerangkatUjianOrderByRelevanceFieldEnum = (typeof PerangkatUjianOrderByRelevanceFieldEnum)[keyof typeof PerangkatUjianOrderByRelevanceFieldEnum]
 
 
 export const PresensiGuruOrderByRelevanceFieldEnum = {

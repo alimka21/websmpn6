@@ -1,4 +1,5 @@
 // server/routes/guru.ts
+import { lepasPerangkat } from '../lib/perangkatUjian';
 import { Router } from 'express';
 
 // ── Timezone helpers ──────────────────────────────────────────────────────────
@@ -1059,6 +1060,7 @@ router.delete('/ujian/:id/sesi/:sesiId', async (req, res, next) => {
     }
 
     await prisma.sesiUjian.delete({ where: { id: req.params.sesiId } });
+    await lepasPerangkat(req.params.sesiId).catch(err => console.error('[ujian] Kunci perangkat tidak terhapus:', err?.message));
 
     // rataRataNilai di guru:stats berubah karena sesi dihapus.
     invalidateByPrefix('guru:stats:');
@@ -1066,6 +1068,19 @@ router.delete('/ujian/:id/sesi/:sesiId', async (req, res, next) => {
       success: true,
       message: `Sesi ujian "${sesi.siswa.nama}" (NIS ${sesi.siswa.nis}) berhasil di-reset. Siswa bisa mengerjakan ulang.`,
     });
+  } catch (error) { next(error); }
+});
+
+// Izinkan siswa melanjutkan ujian di perangkat lain, tanpa menghapus jawaban.
+router.post('/ujian/:id/sesi/:sesiId/izinkan-perangkat', async (req, res, next) => {
+  try {
+    const sesi = (await canAccessUjian(req, req.params.id))
+      ? await prisma.sesiUjian.findUnique({ where: { id: req.params.sesiId }, select: { ujianId: true, status: true } })
+      : null;
+    if (!sesi || sesi.ujianId !== req.params.id) return res.status(404).json({ error: 'Sesi tidak ditemukan' });
+    if (sesi.status !== 'SEDANG_BERLANGSUNG') return res.status(400).json({ error: 'Ujian siswa ini sudah selesai' });
+    await lepasPerangkat(req.params.sesiId);
+    res.json({ success: true });
   } catch (error) { next(error); }
 });
 

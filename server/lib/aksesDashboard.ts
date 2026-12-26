@@ -17,7 +17,7 @@ const MASA_BERLAKU: Record<JenisAkses, 28800 | 2592000> = {
 // Kunci berbeda per jenis dan dari token login, supaya token tidak bisa saling dipertukarkan
 const kunci = (jenis: JenisAkses) => `${process.env.JWT_SECRET}:akses-${jenis}`;
 
-const tabelBelumAda = (err: any) =>
+export const tabelBelumAda = (err: any) =>
   err?.code === 'P2021' || /doesn'?t exist|does not exist/i.test(String(err?.message || ''));
 
 const sidik = (jenis: JenisAkses, kode: string) => createHash('sha256').update(`${kunci(jenis)}:${kode}`).digest('hex');

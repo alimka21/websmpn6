@@ -3,6 +3,7 @@ import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../lib/api';
 import { hanyaDicatat, labelPelanggaran } from '../lib/pelanggaranUjian';
+import { IzinkanPerangkat } from './IzinkanPerangkat';
 import { ErrorState } from './ui/ErrorState';
 
 interface Kejadian { id: string; tipe: string; pesan: string; timestamp: string }
@@ -105,6 +106,9 @@ export function PantauPelanggaran({ tampilkanGuru = false }: { tampilkanGuru?: b
                 <Link to={`/dashboard/guru/rekap?ujianId=${b.ujianId}`} className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
                   Buka rekap ujian ini
                 </Link>
+                {b.status === 'SEDANG_BERLANGSUNG' && b.pelanggaran.some(k => k.tipe === 'PERANGKAT_LAIN') && (
+                  <div className="mt-3"><IzinkanPerangkat ujianId={b.ujianId} sesiId={b.sesiId} nama={b.siswa} /></div>
+                )}
               </div>
             </details>
           ))}

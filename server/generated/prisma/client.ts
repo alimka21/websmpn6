@@ -115,6 +115,11 @@ export type Jawaban = Prisma.JawabanModel
  */
 export type Pelanggaran = Prisma.PelanggaranModel
 /**
+ * Model PerangkatUjian
+ * Perangkat pemegang sesi ujian, lihat server/lib/perangkatUjian.ts
+ */
+export type PerangkatUjian = Prisma.PerangkatUjianModel
+/**
  * Model PresensiGuru
  * 
  */

@@ -1,5 +1,6 @@
 // src/lib/api.ts
 import { headerAkses, periksaAkses } from './aksesDashboard';
+import { idPerangkat } from './perangkat';
 
 const API_BASE = import.meta.env.PROD
   ? (import.meta.env.VITE_API_URL as string) || ""
@@ -44,6 +45,7 @@ async function request<T = any>(
     "X-Requested-With": "XMLHttpRequest",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...headerAkses(url),
+    ...(url.startsWith('/api/siswa/') ? { 'X-Perangkat': idPerangkat() } : {}),
     ...options.headers,
   };
 

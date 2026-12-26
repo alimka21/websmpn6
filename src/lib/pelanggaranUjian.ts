@@ -9,9 +9,10 @@ const LABEL: Record<string, string> = {
   AI_EXTENSION: 'Ekstensi atau skrip AI',
   PINTASAN_DIBLOKIR: 'Pintasan keluar diblokir',
   MASUK_ULANG: 'Membuka ulang halaman ujian',
+  PERANGKAT_LAIN: 'Dibuka di perangkat lain',
 };
 
 export const labelPelanggaran = (tipe: string) => LABEL[tipe] ?? tipe;
 
 /** Dicatat untuk guru dan admin, tetapi tidak menambah hitungan menuju batas. */
-export const hanyaDicatat = (tipe: string) => tipe === 'PINTASAN_DIBLOKIR' || tipe === 'MASUK_ULANG';
+export const hanyaDicatat = (tipe: string) => ['PINTASAN_DIBLOKIR', 'MASUK_ULANG', 'PERANGKAT_LAIN'].includes(tipe);

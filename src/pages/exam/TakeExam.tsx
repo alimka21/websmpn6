@@ -66,6 +66,7 @@ export default function TakeExam() {
   const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
   const [flagged, setFlagged] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [perangkatLain, setPerangkatLain] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [showMobileNav, setShowMobileNav] = useState(false);
@@ -175,13 +176,25 @@ export default function TakeExam() {
 
         setSoalList(soal);
 
-        const storedAns = localStorage.getItem(`exam_ans_${sessionId}`);
-        setAnswers(storedAns ? JSON.parse(storedAns) : {});
-        const storedText = localStorage.getItem(`exam_text_${sessionId}`);
-        setTextAnswers(storedText ? JSON.parse(storedText) : {});
+        // Jawaban dari server dipakai saat siswa pindah perangkat. Jawaban di perangkat ini
+        // didahulukan karena bisa lebih baru daripada yang sempat terkirim.
+        const opsiServer: Record<string, string[]> = {};
+        const teksServer: Record<string, string> = {};
+        for (const j of res.sesi?.terjawab ?? []) {
+          if (j.opsiId) (opsiServer[j.soalId] ??= []).push(j.opsiId);
+          else if (j.jawabanTeks) teksServer[j.soalId] = j.jawabanTeks;
+        }
+        const gabung = <T,>(kunci: string, server: Record<string, T>): Record<string, T> => {
+          const hasil = { ...server, ...JSON.parse(localStorage.getItem(kunci) || '{}') };
+          localStorage.setItem(kunci, JSON.stringify(hasil));
+          return hasil;
+        };
+        setAnswers(gabung(`exam_ans_${sessionId}`, opsiServer));
+        setTextAnswers(gabung(`exam_text_${sessionId}`, teksServer));
         const storedFlags = localStorage.getItem(`exam_flags_${sessionId}`);
         setFlagged(storedFlags ? JSON.parse(storedFlags) : {});
       } catch (err: any) {
+        if (err?.status === 423) { setPerangkatLain(true); return; }
         if (err?.status === 404 || /tidak ditemukan|akses ditolak/i.test(err?.message || '')) {
           try {
             bersihkanLokal();
@@ -216,12 +229,20 @@ export default function TakeExam() {
     navigate(`/dashboard/siswa/hasil/${sessionId}`, { replace: true });
   };
 
+  /** Server menolak karena ujian dipegang perangkat lain: hentikan pengawasan di sini. */
+  const pindahPerangkat = () => {
+    berhenti();
+    keluarLayarPenuh();
+    setPerangkatLain(true);
+  };
+
   const { violationCount, isFullscreen, isFullscreenSupported, gagalPenuh, isWarningVisible, latestViolation, requestFullscreen, dismissWarning, reportPaste, reportUntrustedInput, berhenti, maxViolations } = useAntiCheat({
     sessionId: sessionId || '',
-    aktif: !!sessionData && soalList.length > 0 && statusTab === 'aktif',
+    aktif: !!sessionData && soalList.length > 0 && statusTab === 'aktif' && !perangkatLain,
     maxViolations: sessionData?.batasPelanggaran ?? 3,
     jumlahAwal: sessionData?.jumlahPelanggaran ?? 0,
     sebelumDihentikan: kirimSemuaJawaban,
+    onPindahPerangkat: () => pindahPerangkat(),
     onDihentikan: async (diServer) => {
       if (diServer) {
         toast.error('Ujian dihentikan karena batas pelanggaran tercapai.');
@@ -235,7 +256,7 @@ export default function TakeExam() {
   const { formattedTime, isWarning, isCritical } = useExamTimer({
     durationSeconds: sessionData ? sessionData.ujian.durasi * 60 : 3600,
     // Menunggu status tab, supaya waktu yang sudah habis tetap memicu pengumpulan.
-    startedAt: statusTab === 'aktif' ? sessionData?.mulaiLokal ?? null : null,
+    startedAt: statusTab === 'aktif' && !perangkatLain ? sessionData?.mulaiLokal ?? null : null,
     examSessionId: sessionId || '',
     onExpire: () => { if (sessionData && statusTab === 'aktif') submitExam('timeout'); },
   });
@@ -251,6 +272,7 @@ export default function TakeExam() {
       setSaveStatus('error');
       // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
       if (err?.status === 409) submitExam('timeout');
+      if (err?.status === 423) pindahPerangkat();
     }
   }, 500);
 
@@ -265,6 +287,7 @@ export default function TakeExam() {
       setSaveStatus('error');
       // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
       if (err?.status === 409) submitExam('timeout');
+      if (err?.status === 423) pindahPerangkat();
     }
   }, 800);
 
@@ -334,6 +357,7 @@ export default function TakeExam() {
       await keHasil();
     } catch (err: any) {
       sedangKirimRef.current = false;
+      if (err?.status === 423) { setIsSubmitting(false); pindahPerangkat(); return; }
       if (reason === 'timeout' || reason === 'auto_cheat') {
         // Jawaban dan catatan pelanggaran tetap di perangkat ini, dikirim saat ujian dibuka lagi.
         berhenti();
@@ -369,6 +393,25 @@ export default function TakeExam() {
           <h2 className="font-display text-xl font-bold text-on-surface">Ujian Sudah Terbuka di Tab Lain</h2>
           <p className="text-on-surface-variant">Tutup tab ini, lalu lanjutkan ujian di tab yang pertama.</p>
           <Button onClick={() => window.location.reload()} className="w-full rounded-xl">Coba Lagi</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Dikerjakan di perangkat lain ────────────────────────
+  if (perangkatLain) {
+    return (
+      <div className="min-h-screen bg-surface-container-low flex items-center justify-center p-4">
+        <div className="bg-white max-w-md w-full rounded-3xl border border-bone-200 shadow-sm p-8 text-center space-y-4">
+          <div className="w-16 h-16 bg-red-50 text-red-700 rounded-2xl flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-on-surface">Ujian Dikerjakan di Perangkat Lain</h2>
+          <p className="text-on-surface-variant">
+            Lanjutkan di perangkat yang pertama. Jika perangkat itu rusak atau mati, minta guru mengizinkan pindah perangkat, lalu tekan Coba Lagi.
+          </p>
+          <Button onClick={() => window.location.reload()} className="w-full rounded-xl">Coba Lagi</Button>
+          <Button variant="outline" onClick={() => navigate('/dashboard/siswa')} className="w-full rounded-xl">Kembali ke Dashboard</Button>
         </div>
       </div>
     );

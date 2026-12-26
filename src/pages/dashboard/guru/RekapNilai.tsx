@@ -7,6 +7,7 @@ import { Button } from '../../../components/ui/button';
 import { Select } from '../../../components/ui/select';
 import { Badge } from '../../../components/ui/badge';
 import { Search, Download, AlertTriangle, X, ChevronUp, ChevronDown, CheckCircle2, XCircle, MinusCircle, PenLine, RotateCcw } from 'lucide-react';
+import { IzinkanPerangkat } from '../../../components/IzinkanPerangkat';
 import api from '../../../lib/api';
 import { useModalA11y } from '../../../hooks/useModalA11y';
 import { ChipNilai } from '../../../components/Nilai';
@@ -505,6 +506,9 @@ export default function RekapNilai() {
                             >
                               <Search className="w-4 h-4 mr-1" /> Detail
                             </Button>
+                            {sesi.status === 'SEDANG_BERLANGSUNG' && (
+                              <IzinkanPerangkat ringkas ujianId={selectedUjian} sesiId={sesi.sesiId} nama={sesi.siswa.nama} />
+                            )}
                             <Button
                               variant="ghost"
                               size="sm"

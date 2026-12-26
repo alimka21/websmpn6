@@ -5,8 +5,9 @@ import { getPaginationParams, buildPaginatedResult } from '../lib/pagination';
 import { requireAuth, requireRole } from '../middleware';
 import { validate, JawabSoalSchema, SaveAnswersSchema } from '../lib/validate';
 import {
-  BATAS_PELANGGARAN, tipeDikenal, hitungPelanggaran, batasWaktu, lewatWaktu,
+  BATAS_PELANGGARAN, tipeDikenal, hitungPelanggaran, batasWaktu, lewatWaktu, statusKunci,
 } from '../lib/pelanggaranUjian';
+import { perangkatBoleh, catatPerangkatLain, PESAN_PERANGKAT_LAIN } from '../lib/perangkatUjian';
 
 const router = Router();
 router.use(requireAuth, requireRole(['SISWA']));
@@ -212,6 +213,12 @@ router.get('/sesi/:sessionId', async (req, res, next) => {
       return res.json({ sesi: { id: sesi.id, status } });
     }
 
+    // Soal hanya dikirim ke satu perangkat.
+    if (!(await perangkatBoleh(req, sesi.id, true))) {
+      await catatPerangkatLain(sesi.id);
+      return res.status(423).json({ error: PESAN_PERANGKAT_LAIN });
+    }
+
     res.json({
       // Jam server: sisa waktu di layar siswa tidak ikut jam perangkat yang meleset.
       waktuServer: new Date(),
@@ -254,6 +261,7 @@ router.post('/sesi/:sessionId/jawab-batch', validate(SaveAnswersSchema), async (
     // Verifikasi kepemilikan + sesi masih aktif (tolak setelah submit)
     const sesi = await resolveOwnedSesi(req, sessionId);
     if (!sesi) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
+    if (!(await perangkatBoleh(req, sesi.id))) return res.status(423).json({ error: PESAN_PERANGKAT_LAIN });
     const terkunci = alasanTerkunci(sesi);
     if (terkunci) return res.status(409).json({ error: terkunci });
 
@@ -302,6 +310,7 @@ router.post('/sesi/:sessionId/jawab', validate(JawabSoalSchema), async (req, res
     // Verifikasi kepemilikan + sesi masih aktif
     const sesi = await resolveOwnedSesi(req, req.params.sessionId);
     if (!sesi) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
+    if (!(await perangkatBoleh(req, sesi.id))) return res.status(423).json({ error: PESAN_PERANGKAT_LAIN });
     const terkunci = alasanTerkunci(sesi);
     if (terkunci) return res.status(409).json({ error: terkunci });
 
@@ -453,6 +462,8 @@ router.post('/sesi/:sessionId/submit', async (req, res, next) => {
     const owned = await resolveOwnedSesi(req, req.params.sessionId);
     if (!owned) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
 
+    if (!(await perangkatBoleh(req, owned.id))) return res.status(423).json({ error: PESAN_PERANGKAT_LAIN });
+
     const diminta = (req.query.reason as string) || req.body?.reason;
     const terlambat = lewatWaktu(owned.mulaiAt, owned.ujian.durasi);
     const reason = terlambat ? 'timeout' : ['timeout', 'auto_cheat'].includes(diminta) ? diminta : 'manual';
@@ -486,6 +497,7 @@ router.post('/sesi/:sessionId/violation', async (req, res, next) => {
       return res.json({ success: true, ignored: true, berakhir: owned.status !== 'BELUM_MULAI' });
     }
 
+    if (!(await perangkatBoleh(req, owned.id))) return res.status(423).json({ error: PESAN_PERANGKAT_LAIN });
     const { id, tipe, pesan } = req.body ?? {};
     if (!tipeDikenal(tipe)) return res.status(400).json({ error: 'Jenis pelanggaran tidak dikenal' });
 
@@ -525,8 +537,7 @@ router.get('/sesi/:sessionId/hasil', async (req, res, next) => {
             judul: true,
             mataPelajaran: true,
             durasi: true,
-            tampilkanPembahasan: true,
-            tampilkanNilai: true,
+            tanggalSelesai: true,
             soal: {
               orderBy: { nomor: 'asc' },
               include: { opsi: { orderBy: { urutan: 'asc' } } },
@@ -609,6 +620,11 @@ router.get('/sesi/:sessionId/hasil', async (req, res, next) => {
         return jwb?.nilaiUraian != null;
       });
 
+    // Sebelum ujian ditutup, seluruh review ditahan, termasuk jawaban siswa sendiri dan
+    // benar/salah per soal: siswa bernilai 100 sama saja memegang kuncinya.
+    const kunci = await statusKunci(sesi.ujianId, sesi.ujian.tanggalSelesai, sesi.ujian.durasi);
+
+    res.set('Cache-Control', 'private, no-store');
     res.json({
       id: sesi.id,
       status: sesi.status,
@@ -621,9 +637,13 @@ router.get('/sesi/:sessionId/hasil', async (req, res, next) => {
       adaUraian,
       semuaUraianDinilai: adaUraian ? semuaUraianDinilai : null,
       siswa: sesi.siswa,
-      ujian: sesi.ujian,
+      totalPilihan: soalList.filter(s => s.tipe !== 'URAIAN_SINGKAT' && s.tipe !== 'ESAI').length,
+      // Pilih field satu per satu: sesi.ujian memuat soal beserta kuncinya.
+      ujian: { judul: sesi.ujian.judul, mataPelajaran: sesi.ujian.mataPelajaran, durasi: sesi.ujian.durasi },
       pelanggaran: sesi.pelanggaran,
-      jawaban: jawabanDetail
+      kunciTerbuka: kunci.terbuka,
+      kunciDibukaAt: kunci.dibukaAt,
+      jawaban: kunci.terbuka ? jawabanDetail : []
     });
   } catch(error) { next(error); }
 });

@@ -254,6 +254,13 @@ model Pelanggaran {
   @@index([sesiId])
 }
 
+/// Perangkat pemegang sesi ujian, lihat server/lib/perangkatUjian.ts
+model PerangkatUjian {
+  sesiId    String   @id
+  perangkat String   @db.VarChar(36)
+  dibuatAt  DateTime @default(now())
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SISTEM PRESENSI SEKOLAH
 // ─────────────────────────────────────────────────────────────────────────────

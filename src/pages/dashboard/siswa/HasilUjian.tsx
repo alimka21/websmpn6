@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { CheckCircle2, XCircle, Clock, AlertTriangle, ArrowLeft, ShieldAlert, ChevronDown, ChevronUp, MinusCircle, PenLine } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, AlertTriangle, ArrowLeft, ShieldAlert, Lock, ChevronDown, ChevronUp, MinusCircle, PenLine } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import api from '../../../lib/api';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { gayaNilai } from '../../../components/Nilai';
+import { formatDateTime } from '../../../lib/format';
 import { hanyaDicatat, labelPelanggaran } from '../../../lib/pelanggaranUjian';
 
 interface Pelanggaran {
@@ -41,8 +42,12 @@ interface HasilData {
   jumlahBenar: number;
   totalSoal: number;
   siswa: { nama: string };
-  ujian: { judul: string; mataPelajaran: string; durasi: number; tampilkanPembahasan?: boolean; tampilkanNilai?: boolean };
+  ujian: { judul: string; mataPelajaran: string; durasi: number };
   pelanggaran: Pelanggaran[];
+  totalPilihan: number;
+  /** Selama false, server tidak mengirim jawaban sama sekali */
+  kunciTerbuka: boolean;
+  kunciDibukaAt: string | null;
   jawaban: JawabanItem[];
   /** null kalau ujian tidak punya soal uraian */
   semuaUraianDinilai?: boolean | null;
@@ -162,7 +167,7 @@ export default function HasilUjian() {
             <p className="text-xs text-on-surface-variant">Pilihan Ganda Benar</p>
             <p className="text-xl font-bold text-on-surface">
               {data.jumlahBenar}
-              <span className="text-sm font-normal text-on-surface-variant"> / {pilihan.length}</span>
+              <span className="text-sm font-normal text-on-surface-variant"> / {data.totalPilihan}</span>
             </p>
           </div>
         </div>
@@ -224,7 +229,20 @@ export default function HasilUjian() {
         </div>
       )}
 
-      {/* Review Jawaban (collapsible) — selalu tampilkan (per kebijakan user) */}
+      {/* Kunci jawaban ditahan sampai ujian ditutup */}
+      {!data.kunciTerbuka && (
+        <div className="flex items-start gap-3 rounded-3xl border border-bone-200 bg-white p-5 shadow-sm">
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <p className="font-display font-bold text-on-surface">Review jawaban belum dibuka</p>
+            <p className="mt-0.5 text-sm text-on-surface-variant">
+              Kunci jawaban tampil setelah ujian ditutup untuk semua siswa{data.kunciDibukaAt && `, ${formatDateTime(data.kunciDibukaAt)}`}.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Review jawaban, hanya setelah ujian ditutup */}
       {data.jawaban && data.jawaban.length > 0 && (
         <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
           <button

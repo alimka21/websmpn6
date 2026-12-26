@@ -51,17 +51,20 @@ Sistem ujian online dengan anti-cheat, timer, auto-submit, dan laporan nilai.
 - **Tindakan:** alarm berulang selama siswa berada di luar halaman ujian, peringatan di layar, lalu catatan ke server. Kiriman yang gagal disimpan dan dikirim ulang.
 - **Server yang menentukan:** server menghitung pelanggaran, mengakhiri ujian pada pelanggaran ke-3, dan menolak jawaban (409) setelah ujian selesai atau 2 menit setelah batas waktu.
 - **Satu tab:** Web Locks mencegah ujian yang sama terbuka di dua tab pada satu browser.
+- **Satu perangkat:** browser pertama yang memuat soal memegang sesi (tabel `PerangkatUjian`, header `X-Perangkat`). Perangkat lain ditolak (423) dan dicatat sebagai `PERANGKAT_LAIN`, tanpa menambah hitungan pelanggaran.
+- **Pindah perangkat:** guru pemilik ujian atau admin menekan "Izinkan pindah perangkat" di panel pelanggaran atau Rekap Nilai (`POST /api/guru/ujian/:id/sesi/:sesiId/izinkan-perangkat`). Jawaban dan sisa waktu tetap. Perangkat berikutnya yang membuka ujian menjadi pemegang baru.
+- **Migrasi:** `20261227000000_perangkat_ujian` dijalankan manual di phpMyAdmin. Tanpa tabel itu ujian tetap berjalan, tetapi kunci perangkat tidak aktif.
 - **Pemantauan:** `GET /api/guru/pelanggaran-ujian` (24 jam terakhir, diperbarui tiap 15 detik). Guru melihat ujian miliknya, admin melihat semua. Rincian per siswa ada di Rekap Nilai.
 
 **Batasan browser**
 - Situs web tidak bisa benar-benar mengunci perangkat. Pintasan seperti Ctrl+T dan Alt+Tab hanya bisa ditahan di Chrome/Edge desktop saat layar penuh. Di browser lain, siswa tetap bisa berpindah, tetapi alarm berbunyi dan kejadiannya dicatat.
 - iPhone tidak mendukung layar penuh untuk halaman web. Perpindahan tab tetap terdeteksi.
-- Akun yang sama di dua perangkat belum dicegah.
+- Kunci perangkat mengenali browser, bukan orangnya. Siswa tetap bisa memotret layar dengan ponsel lain.
 
-**File:** `src/hooks/useAntiCheat.ts`, `src/hooks/useSatuTab.ts`, `src/lib/layarUjian.ts`, `src/lib/pelanggaranUjian.ts`, `src/components/PantauPelanggaran.tsx`, `server/lib/pelanggaranUjian.ts`
+**File:** `src/hooks/useAntiCheat.ts`, `src/hooks/useSatuTab.ts`, `src/lib/layarUjian.ts`, `src/lib/pelanggaranUjian.ts`, `src/components/PantauPelanggaran.tsx`, `server/lib/pelanggaranUjian.ts`, `server/lib/perangkatUjian.ts`
 
 ### FR-002.5: Hasil & Nilai
-- **Siswa:** Lihat nilai, jawaban benar/salah, pembahasan (jika diaktifkan guru)
+- **Siswa:** Nilai tampil langsung setelah mengumpulkan. Review jawaban dan kunci baru tampil setelah jadwal ujian ditutup dan tidak ada lagi siswa yang waktunya masih berjalan. Sebelum itu server tidak mengirim soal, jawaban siswa, maupun benar/salah per soal.
 - **Guru:** Lihat daftar siswa, nilai, waktu pengerjaan, pelanggaran
 - Export nilai ke Excel
 

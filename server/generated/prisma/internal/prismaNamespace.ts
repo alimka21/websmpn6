@@ -405,6 +405,7 @@ export const ModelName = {
   SesiUjian: 'SesiUjian',
   Jawaban: 'Jawaban',
   Pelanggaran: 'Pelanggaran',
+  PerangkatUjian: 'PerangkatUjian',
   PresensiGuru: 'PresensiGuru',
   PresensiSiswa: 'PresensiSiswa',
   AbsensiSiswa: 'AbsensiSiswa',
@@ -437,7 +438,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "admin" | "guru" | "guruMataPelajaran" | "kelas" | "guruKelas" | "siswa" | "ujian" | "ujianKelas" | "soal" | "opsi" | "sesiUjian" | "jawaban" | "pelanggaran" | "presensiGuru" | "presensiSiswa" | "absensiSiswa" | "pengaturanPresensi" | "aksesDashboard" | "jenisKebaikan" | "jenisPelanggaran" | "laporanPotensi" | "kolomNilai" | "kolomNilaiKelas" | "nilaiSiswa" | "alumni" | "berita" | "siteConfig" | "logoMitra" | "dokumenSekolah" | "agendaSekolah"
+    modelProps: "user" | "userSession" | "admin" | "guru" | "guruMataPelajaran" | "kelas" | "guruKelas" | "siswa" | "ujian" | "ujianKelas" | "soal" | "opsi" | "sesiUjian" | "jawaban" | "pelanggaran" | "perangkatUjian" | "presensiGuru" | "presensiSiswa" | "absensiSiswa" | "pengaturanPresensi" | "aksesDashboard" | "jenisKebaikan" | "jenisPelanggaran" | "laporanPotensi" | "kolomNilai" | "kolomNilaiKelas" | "nilaiSiswa" | "alumni" | "berita" | "siteConfig" | "logoMitra" | "dokumenSekolah" | "agendaSekolah"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1428,6 +1429,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PelanggaranCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PelanggaranCountAggregateOutputType> | number
+        }
+      }
+    }
+    PerangkatUjian: {
+      payload: Prisma.$PerangkatUjianPayload<ExtArgs>
+      fields: Prisma.PerangkatUjianFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PerangkatUjianFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PerangkatUjianFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        findFirst: {
+          args: Prisma.PerangkatUjianFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PerangkatUjianFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        findMany: {
+          args: Prisma.PerangkatUjianFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>[]
+        }
+        create: {
+          args: Prisma.PerangkatUjianCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        createMany: {
+          args: Prisma.PerangkatUjianCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PerangkatUjianDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        update: {
+          args: Prisma.PerangkatUjianUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        deleteMany: {
+          args: Prisma.PerangkatUjianDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PerangkatUjianUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PerangkatUjianUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PerangkatUjianPayload>
+        }
+        aggregate: {
+          args: Prisma.PerangkatUjianAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePerangkatUjian>
+        }
+        groupBy: {
+          args: Prisma.PerangkatUjianGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PerangkatUjianGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PerangkatUjianCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PerangkatUjianCountAggregateOutputType> | number
         }
       }
     }
@@ -2776,6 +2843,15 @@ export const PelanggaranScalarFieldEnum = {
 export type PelanggaranScalarFieldEnum = (typeof PelanggaranScalarFieldEnum)[keyof typeof PelanggaranScalarFieldEnum]
 
 
+export const PerangkatUjianScalarFieldEnum = {
+  sesiId: 'sesiId',
+  perangkat: 'perangkat',
+  dibuatAt: 'dibuatAt'
+} as const
+
+export type PerangkatUjianScalarFieldEnum = (typeof PerangkatUjianScalarFieldEnum)[keyof typeof PerangkatUjianScalarFieldEnum]
+
+
 export const PresensiGuruScalarFieldEnum = {
   id: 'id',
   guruId: 'guruId',
@@ -3223,6 +3299,14 @@ export const PelanggaranOrderByRelevanceFieldEnum = {
 export type PelanggaranOrderByRelevanceFieldEnum = (typeof PelanggaranOrderByRelevanceFieldEnum)[keyof typeof PelanggaranOrderByRelevanceFieldEnum]
 
 
+export const PerangkatUjianOrderByRelevanceFieldEnum = {
+  sesiId: 'sesiId',
+  perangkat: 'perangkat'
+} as const
+
+export type PerangkatUjianOrderByRelevanceFieldEnum = (typeof PerangkatUjianOrderByRelevanceFieldEnum)[keyof typeof PerangkatUjianOrderByRelevanceFieldEnum]
+
+
 export const PresensiGuruOrderByRelevanceFieldEnum = {
   id: 'id',
   guruId: 'guruId',
@@ -3581,6 +3665,7 @@ export type GlobalOmitConfig = {
   sesiUjian?: Prisma.SesiUjianOmit
   jawaban?: Prisma.JawabanOmit
   pelanggaran?: Prisma.PelanggaranOmit
+  perangkatUjian?: Prisma.PerangkatUjianOmit
   presensiGuru?: Prisma.PresensiGuruOmit
   presensiSiswa?: Prisma.PresensiSiswaOmit
   absensiSiswa?: Prisma.AbsensiSiswaOmit

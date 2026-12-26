@@ -1,3 +1,4 @@
+import { buatId } from '../lib/perangkat';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../lib/api';
 import { hanyaDicatat } from '../lib/pelanggaranUjian';
@@ -56,11 +57,9 @@ interface UseAntiCheatProps {
   sebelumDihentikan: () => Promise<unknown>;
   /** Ujian berakhir karena pelanggaran. diServer = server sudah menutup sesinya. */
   onDihentikan: (diServer: boolean) => void;
+  /** Ujian sudah dilanjutkan di perangkat lain atas izin guru. */
+  onPindahPerangkat: () => void;
 }
-
-const buatId = () => crypto.randomUUID?.()
-  ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
-    (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
 
 export function useAntiCheat(props: UseAntiCheatProps) {
   const { sessionId, aktif, maxViolations, jumlahAwal } = props;
@@ -126,9 +125,10 @@ export function useAntiCheat(props: UseAntiCheatProps) {
       return true;
     } catch (err: any) {
       // 400/404: sesi direset atau isi tidak sah, mengulang tidak ada gunanya.
-      if (err?.status === 400 || err?.status === 404) {
+      if (err?.status === 400 || err?.status === 404 || err?.status === 423) {
         tulisAntrian(bacaAntrian().filter(x => x.id !== item.id));
       }
+      if (err?.status === 423) propsRef.current.onPindahPerangkat();
       return false;
     } finally {
       mengirimRef.current.delete(item.id);
