@@ -32,6 +32,8 @@ const router = Router();
 
 // Endpoint kiosk siswa: berisi nama dan NIS, jadi wajib kode akses kiosk (atau login admin/guru)
 const aksesKioskSiswa = wajibAkses('siswa');
+// Endpoint kiosk guru: berisi nama dan NIP
+const aksesKioskGuru = wajibAkses('guru');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Utils
@@ -50,6 +52,30 @@ function hitungJarakMeter(
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Periksa lokasi presensi guru. Lokasi wajib begitu admin mengisi koordinat sekolah;
+ * tanpa ini batas jarak bisa dilewati dengan tidak mengirim koordinat.
+ */
+function tolakLokasi(
+  cfg: { latitudeSekolah: number; longitudeSekolah: number; radiusMeter: number } | null,
+  latitude?: number | null, longitude?: number | null
+): { status: number; isi: Record<string, unknown> } | null {
+  if (!cfg || cfg.latitudeSekolah === 0) return null; // koordinat sekolah belum diatur
+  if (latitude == null || longitude == null) {
+    return { status: 400, isi: { error: 'Lokasi perangkat wajib dikirim. Aktifkan izin lokasi lalu muat ulang halaman.' } };
+  }
+  const jarak = Math.round(hitungJarakMeter(latitude, longitude, cfg.latitudeSekolah, cfg.longitudeSekolah));
+  if (jarak <= cfg.radiusMeter) return null;
+  return {
+    status: 403,
+    isi: {
+      error: `Anda berada di luar jangkauan sekolah.\n\nJarak Anda: ${jarak} meter\nBatas maksimal: ${cfg.radiusMeter} meter`,
+      jarak,
+      radiusMeter: cfg.radiusMeter,
+    },
+  };
 }
 
 // Mapping timezone Indonesia ke offset string untuk konstruksi Date
@@ -247,7 +273,7 @@ router.post('/auto-absent/trigger', requireAuth, requireRole(['SUPER_ADMIN']), a
 // 1. GET /api/presensi/guru-list
 // Daftar semua guru aktif + status presensi hari ini
 // POST /api/presensi/upload/foto — Upload foto presensi (publik, dipanggil sebelum datang/pulang)
-router.post('/upload/foto', uploadPresensi.single('foto'), async (req, res, next) => {
+router.post('/upload/foto', aksesKioskGuru, uploadPresensi.single('foto'), async (req, res, next) => {
   try {
     if (!process.env.UPLOAD_PATH || !process.env.UPLOAD_BASE_URL) {
       return res.status(500).json({ error: 'UPLOAD_PATH atau UPLOAD_BASE_URL belum dikonfigurasi' });
@@ -261,7 +287,7 @@ router.post('/upload/foto', uploadPresensi.single('foto'), async (req, res, next
 // Digunakan oleh halaman kiosk untuk mengisi dropdown
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/guru-list', async (req, res, next) => {
+router.get('/guru-list', aksesKioskGuru, async (req, res, next) => {
   try {
     const cfg = await prisma.pengaturanPresensi.findFirst();
     const tz = cfg?.timezone || 'Asia/Makassar';
@@ -275,7 +301,6 @@ router.get('/guru-list', async (req, res, next) => {
         id: true,
         nama: true,
         nip: true,
-        rfidKode: true,
         presensiGuru: {
           where: {
             tanggal: {
@@ -301,7 +326,6 @@ router.get('/guru-list', async (req, res, next) => {
           id: g.id,
           nama: g.nama,
           nip: g.nip,
-          rfidKode: g.rfidKode,
           statusHariIni: presensi ? {
             sudahDatang:    !!presensi.waktuDatang,
             sudahPulang:    !!presensi.waktuPulang,
@@ -320,7 +344,7 @@ router.get('/guru-list', async (req, res, next) => {
 // Digunakan kiosk guru untuk lookup by NIP atau RFID sebelum submit presensi
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/guru/cari', async (req, res, next) => {
+router.get('/guru/cari', aksesKioskGuru, async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
     if (!q) return res.status(400).json({ error: 'NIP atau kode RFID wajib diisi' });
@@ -350,7 +374,6 @@ router.get('/guru/cari', async (req, res, next) => {
       id: guru.id,
       nama: guru.nama,
       nip: guru.nip,
-      rfidKode: guru.rfidKode,
       statusHariIni: presensi ? {
         sudahDatang: !!presensi.waktuDatang,
         sudahPulang: !!presensi.waktuPulang,
@@ -381,7 +404,7 @@ async function resolveGuruId(body: any): Promise<{ guru: any; error?: string }> 
 // Body: { guruId | nip | rfidKode, latitude?, longitude?, fotoUrl? }
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.post('/guru/datang', validate(PresensiGuruSchema), async (req, res, next) => {
+router.post('/guru/datang', aksesKioskGuru, validate(PresensiGuruSchema), async (req, res, next) => {
   try {
     const { latitude, longitude, fotoUrl } = req.body;
 
@@ -392,17 +415,8 @@ router.post('/guru/datang', validate(PresensiGuruSchema), async (req, res, next)
     const cfg = await prisma.pengaturanPresensi.findFirst();
     const tz = cfg?.timezone || 'Asia/Makassar';
 
-    // Geofencing opsional — hanya jika koordinat dikirim dan sekolah terkonfigurasi
-    if (latitude != null && longitude != null && cfg && cfg.latitudeSekolah !== 0) {
-      const jarak = Math.round(hitungJarakMeter(latitude, longitude, cfg.latitudeSekolah, cfg.longitudeSekolah));
-      if (jarak > cfg.radiusMeter) {
-        return res.status(403).json({
-          error: `Anda berada di luar jangkauan sekolah.\n\nJarak Anda: ${jarak} meter\nBatas maksimal: ${cfg.radiusMeter} meter`,
-          jarak,
-          radiusMeter: cfg.radiusMeter,
-        });
-      }
-    }
+    const tolak = tolakLokasi(cfg, latitude, longitude);
+    if (tolak) return res.status(tolak.status).json(tolak.isi);
 
     const today = tanggalHariIni(tz);
     const existing = await prisma.presensiGuru.findUnique({
@@ -438,7 +452,7 @@ router.post('/guru/datang', validate(PresensiGuruSchema), async (req, res, next)
 // Body: { guruId | nip | rfidKode, latitude?, longitude?, fotoUrl? }
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.post('/guru/pulang', validate(PresensiGuruSchema), async (req, res, next) => {
+router.post('/guru/pulang', aksesKioskGuru, validate(PresensiGuruSchema), async (req, res, next) => {
   try {
     const { latitude, longitude, fotoUrl } = req.body;
 
@@ -449,17 +463,8 @@ router.post('/guru/pulang', validate(PresensiGuruSchema), async (req, res, next)
     const cfg = await prisma.pengaturanPresensi.findFirst();
     const tz = cfg?.timezone || 'Asia/Makassar';
 
-    // Geofencing opsional — hanya jika koordinat dikirim dan sekolah terkonfigurasi
-    if (latitude != null && longitude != null && cfg && cfg.latitudeSekolah !== 0) {
-      const jarak = Math.round(hitungJarakMeter(latitude, longitude, cfg.latitudeSekolah, cfg.longitudeSekolah));
-      if (jarak > cfg.radiusMeter) {
-        return res.status(403).json({
-          error: `Anda berada di luar jangkauan sekolah.\n\nJarak Anda: ${jarak} meter\nBatas maksimal: ${cfg.radiusMeter} meter`,
-          jarak,
-          radiusMeter: cfg.radiusMeter,
-        });
-      }
-    }
+    const tolak = tolakLokasi(cfg, latitude, longitude);
+    if (tolak) return res.status(tolak.status).json(tolak.isi);
 
     const today = tanggalHariIni(tz);
     const existing = await prisma.presensiGuru.findUnique({
@@ -494,7 +499,7 @@ router.post('/guru/pulang', validate(PresensiGuruSchema), async (req, res, next)
 // 3c. GET /api/presensi/guru/recent - Recent activity hari ini untuk kiosk
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/guru/recent', async (req, res, next) => {
+router.get('/guru/recent', aksesKioskGuru, async (req, res, next) => {
   try {
     const cfg = await prisma.pengaturanPresensi.findFirst();
     const tz = cfg?.timezone || 'Asia/Makassar';
@@ -622,7 +627,7 @@ router.get('/siswa/recent', aksesKioskSiswa, async (req, res, next) => {
 // Kolom: no, nama, nip, waktuDatang, waktuPulang, durasi(menit), foto, autoCheckout, keterlambatan, totalJam
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/guru/dashboard', async (req, res, next) => {
+router.get('/guru/dashboard', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res, next) => {
   try {
     const page  = Math.max(1, Number(req.query.page) || 1);
     const limit = 15;

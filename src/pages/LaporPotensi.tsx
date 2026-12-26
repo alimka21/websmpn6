@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ShieldCheck, Star, AlertTriangle, Upload, X, CheckCircle,
   Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../lib/api';
+import { useAksesKode } from '../hooks/useAksesKode';
 import PublicLayout, { PageHeader } from '../components/PublicLayout';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -20,14 +21,7 @@ interface JenisItem { id: string; nama: string; poin: number }
 // ── Komponen ───────────────────────────────────────────────────────────────────
 
 export default function LaporPotensi() {
-  const navigate   = useNavigate();
-
-  useEffect(() => {
-    if (!sessionStorage.getItem('lapor_ok')) {
-      // Halaman depan membuka modal kode akses (lihat SiteHeader)
-      navigate('/', { replace: true, state: { akses: 'lapor' } });
-    }
-  }, [navigate]);
+  const punyaAkses = useAksesKode('lapor');
 
   // Dropdown data
   const [guruList,  setGuruList]  = useState<GuruItem[]>([]);
@@ -60,7 +54,7 @@ export default function LaporPotensi() {
 
   // Load data statis
   useEffect(() => {
-    api.get('/api/presensi/guru-list').then((r: any) => setGuruList(Array.isArray(r) ? r : [])).catch(() => {});
+    api.get('/api/profil-guru').then((r: any) => setGuruList(Array.isArray(r) ? r : [])).catch(() => {});
     api.get('/api/kelas').then((r: any) => setKelasList(Array.isArray(r) ? r : [])).catch(() => {});
     api.get('/api/jenis-kebaikan').then((r: any) => setJenisKebaikan(Array.isArray(r) ? r : [])).catch(() => {});
     api.get('/api/jenis-pelanggaran').then((r: any) => setJenisPelanggaran(Array.isArray(r) ? r : [])).catch(() => {});
@@ -152,6 +146,8 @@ export default function LaporPotensi() {
   // ── Shared select style ────────────────────────────────────────────────────
   const selectCls = (err?: string) =>
     `w-full rounded-xl border bg-bone-50 px-4 py-3 text-sm text-ink outline-none transition focus:border-navy-700 focus:ring-4 focus:ring-navy-700/10 ${err ? 'border-error' : 'border-bone-300'}`;
+
+  if (!punyaAkses) return null;
 
   return (
     <PublicLayout>

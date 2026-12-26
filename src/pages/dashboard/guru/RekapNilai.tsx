@@ -6,9 +6,12 @@ import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/ui/button';
 import { Select } from '../../../components/ui/select';
 import { Badge } from '../../../components/ui/badge';
-import { Search, Download, AlertTriangle, X, ChevronUp, ChevronDown, CheckCircle2, XCircle, MinusCircle, RotateCcw } from 'lucide-react';
+import { Search, Download, AlertTriangle, X, ChevronUp, ChevronDown, CheckCircle2, XCircle, MinusCircle, PenLine, RotateCcw } from 'lucide-react';
 import api from '../../../lib/api';
 import { useModalA11y } from '../../../hooks/useModalA11y';
+import { ChipNilai } from '../../../components/Nilai';
+import { DaftarKejadian } from '../../../components/PantauPelanggaran';
+import { hanyaDicatat } from '../../../lib/pelanggaranUjian';
 
 export default function RekapNilai() {
   const [searchParams] = useSearchParams();
@@ -77,6 +80,8 @@ export default function RekapNilai() {
     queryKey: ujianKeys.guruRekap(selectedUjian),
     queryFn: () => fetchGuruRekap(selectedUjian),
     enabled: !!selectedUjian,
+    // Selama ujian berjalan, status dan pelanggaran siswa ikut terbaru.
+    refetchInterval: 20_000,
   });
 
   const durasiMenit = (mulaiAt: string | null, selesaiAt: string | null): number | null => {
@@ -187,26 +192,15 @@ export default function RekapNilai() {
     }
   };
 
-  const getScoreColor = (score: number | null) => {
-    if (score === null) return 'text-outline-variant bg-surface-container';
-    if (score >= 75) return 'text-on-secondary-container bg-secondary-container/30';
-    if (score >= 60) return 'text-on-tertiary-fixed bg-tertiary-fixed/50';
-    return 'text-error bg-error-container';
-  };
+  const URAIAN = ['URAIAN_SINGKAT', 'ESAI'];
+  const kejadianDetail = Array.isArray(rekapData)
+    ? rekapData.find((s: any) => s.sesiId === detailSesiId)?.pelanggaran ?? [] : [];
 
   const statusBadge = (status: string, reason: string | null) => {
-    if (status === 'AUTO_SUBMIT') {
-      return (
-        <span title={`Alasan: ${reason || 'pelanggaran'}`}>
-          <Badge variant="destructive" className="cursor-help">Auto-Submit</Badge>
-        </span>
-      );
-    }
-    if (status === 'SELESAI') {
-      if (reason === 'timeout') return <Badge variant="warning">Waktu Habis</Badge>;
-      return <Badge variant="success">Selesai</Badge>;
-    }
-    if (status === 'SEDANG_BERLANGSUNG') return <Badge className="bg-primary-container/150 text-white border-0">Berlangsung</Badge>;
+    if (reason === 'timeout') return <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Waktu Habis</Badge>;
+    if (status === 'AUTO_SUBMIT') return <Badge variant="destructive">Dihentikan</Badge>;
+    if (status === 'SELESAI') return <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">Selesai</Badge>;
+    if (status === 'SEDANG_BERLANGSUNG') return <Badge>Berlangsung</Badge>;
     return <Badge variant="outline" className="text-on-surface-variant">Belum Mulai</Badge>;
   };
 
@@ -234,25 +228,23 @@ export default function RekapNilai() {
     <div className="space-y-6">
       {/* Modal Detail Jawaban */}
       {detailSesiId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4" onClick={() => setDetailSesiId(null)}>
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4" onClick={() => setDetailSesiId(null)}>
           <div
             ref={detailModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="detail-jawaban-title"
-            className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col"
+            className="bg-white rounded-3xl border border-bone-200 shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-bone-200">
               <div>
-                <h2 id="detail-jawaban-title" className="text-lg font-bold text-on-surface">Detail Jawaban</h2>
+                <h2 id="detail-jawaban-title" className="font-display text-lg font-bold text-on-surface">Detail Jawaban</h2>
                 {detailData && (
                   <p className="text-sm text-on-surface-variant mt-0.5">
                     {detailData.siswa.nama} — NIS {detailData.siswa.nis}
                     {detailData.sesi.nilaiAkhir !== null && (
-                      <span className={`ml-2 font-bold px-2 py-0.5 rounded ${getScoreColor(detailData.sesi.nilaiAkhir)}`}>
-                        Nilai: {detailData.sesi.nilaiAkhir}
-                      </span>
+                      <span className="ml-2"><ChipNilai nilai={detailData.sesi.nilaiAkhir} /></span>
                     )}
                   </p>
                 )}
@@ -267,34 +259,51 @@ export default function RekapNilai() {
                 <div className="py-12 text-center text-on-surface-variant">Memuat jawaban...</div>
               ) : detailData ? (
                 <div className="space-y-3">
+                  {kejadianDetail.length > 0 && (
+                    <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4">
+                      <h3 className="mb-3 flex items-center gap-2 font-bold text-red-700"><AlertTriangle className="w-4 h-4" /> Pelanggaran</h3>
+                      <DaftarKejadian kejadian={kejadianDetail} />
+                    </div>
+                  )}
                   {detailData.detail.map((item: any) => (
-                    <div key={item.nomor} className={`rounded-xl border p-4 ${item.tidakDijawab ? 'border-outline-variant bg-surface-container-low' : item.isBenar ? 'border-secondary/30 bg-secondary-container/30/50' : 'border-error/20 bg-error-container/50'}`}>
+                    <div key={item.nomor} className={`rounded-2xl border p-4 ${item.tidakDijawab || URAIAN.includes(item.tipe) ? 'border-bone-200 bg-bone-50' : item.isBenar ? 'border-green-200 bg-green-50/60' : 'border-red-200 bg-red-50/60'}`}>
                       <div className="flex items-start gap-3">
                         <span className="shrink-0 w-7 h-7 rounded-full bg-surface-container-high text-on-surface text-xs font-bold flex items-center justify-center">{item.nomor}</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-on-surface leading-snug">{item.teks}</p>
+                          {URAIAN.includes(item.tipe) ? (
+                            <div className="mt-2 space-y-1 text-xs">
+                              <p className="whitespace-pre-wrap break-words text-on-surface">{item.jawabanTeks || 'Tidak dijawab'}</p>
+                              <p className="font-semibold text-on-surface-variant">
+                                {item.nilaiUraian != null ? `Nilai: ${item.nilaiUraian} / 10` : item.tidakDijawab ? '' : 'Belum dikoreksi'}
+                              </p>
+                            </div>
+                          ) : (
                           <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                             <div className="flex items-center gap-1.5">
                               <span className="text-on-surface-variant shrink-0">Jawaban siswa:</span>
                               {item.tidakDijawab ? (
-                                <span className="text-outline-variant italic">Tidak dijawab</span>
+                                <span className="text-outline italic">Tidak dijawab</span>
                               ) : (
-                                <span className={`font-medium ${item.isBenar ? 'text-on-secondary-container' : 'text-error'}`}>
+                                <span className={`font-medium ${item.isBenar ? 'text-green-700' : 'text-red-700'}`}>
                                   {item.opsiDipilih?.teks ?? '-'}
                                 </span>
                               )}
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="text-on-surface-variant shrink-0">Jawaban benar:</span>
-                              <span className="font-medium text-on-secondary-container">{item.opsiBenar?.teks ?? '-'}</span>
+                              <span className="font-medium text-green-700">{item.opsiBenar?.teks ?? '-'}</span>
                             </div>
                           </div>
+                          )}
                         </div>
                         <div className="shrink-0">
-                          {item.tidakDijawab ? (
-                            <MinusCircle className="w-5 h-5 text-outline-variant" />
+                          {URAIAN.includes(item.tipe) ? (
+                            <PenLine className="w-5 h-5 text-primary" />
+                          ) : item.tidakDijawab ? (
+                            <MinusCircle className="w-5 h-5 text-outline" />
                           ) : item.isBenar ? (
-                            <CheckCircle2 className="w-5 h-5 text-secondary" />
+                            <CheckCircle2 className="w-5 h-5 text-green-700" />
                           ) : (
                             <XCircle className="w-5 h-5 text-error" />
                           )}
@@ -306,12 +315,12 @@ export default function RekapNilai() {
               ) : null}
             </div>
 
-            <div className="px-6 py-4 border-t border-outline-variant flex justify-between items-center text-sm text-on-surface-variant">
+            <div className="px-6 py-4 border-t border-bone-200 flex justify-between items-center text-sm text-on-surface-variant">
               {detailData && (
                 <>
                   <span>
                     {detailData.detail.filter((d: any) => d.isBenar).length} benar /&nbsp;
-                    {detailData.detail.filter((d: any) => !d.isBenar && !d.tidakDijawab).length} salah /&nbsp;
+                    {detailData.detail.filter((d: any) => !d.isBenar && !d.tidakDijawab && !URAIAN.includes(d.tipe)).length} salah /&nbsp;
                     {detailData.detail.filter((d: any) => d.tidakDijawab).length} tidak dijawab
                   </span>
                   <span>{detailData.detail.length} soal total</span>
@@ -324,7 +333,7 @@ export default function RekapNilai() {
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface">Rekapitulasi Nilai</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Rekapitulasi Nilai</h1>
           <p className="text-on-surface-variant mt-1">Pantau hasil ujian dan analisis performa siswa.</p>
         </div>
         <div className="flex gap-2">
@@ -349,10 +358,10 @@ export default function RekapNilai() {
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-        <div className="px-6 py-5 border-b border-outline-variant">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+        <div className="px-6 py-5 border-b border-bone-200">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h2 className="text-xl font-semibold text-on-surface">Filter Ujian</h2>
+            <h2 className="font-display text-xl font-bold text-on-surface">Filter Ujian</h2>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <div className="w-full sm:w-96">
                 <Select value={selectedUjian} onChange={e => setSelectedUjian(e.target.value)} disabled={ujianList.length === 0}>
@@ -381,7 +390,7 @@ export default function RekapNilai() {
         <div className="p-6">
           {isLoading ? (
             <div className="py-16 flex flex-col items-center gap-3">
-              <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+              <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
               <p className="text-sm text-on-surface-variant">Memuat analisis data...</p>
             </div>
           ) : !Array.isArray(rekapData) ? (
@@ -392,17 +401,17 @@ export default function RekapNilai() {
             <div className="space-y-6">
               {/* Stat Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-surface-container-low border border-outline-variant p-4 rounded-xl">
+                <div className="bg-bone-50 border border-bone-200 p-4 rounded-xl">
                   <p className="text-sm text-on-surface-variant font-medium mb-1">Total Selesai</p>
                   <p className="text-2xl font-bold text-on-surface">{stats.peserta} <span className="text-sm font-normal text-on-surface-variant">siswa</span></p>
                 </div>
-                <div className="bg-primary-container/15 border border-primary/20 p-4 rounded-xl">
+                <div className="bg-navy-50 border border-primary/20 p-4 rounded-xl">
                   <p className="text-sm text-primary font-medium mb-1">Rata-rata Kelas</p>
                   <p className="text-2xl font-bold text-primary">{stats.rataRata}</p>
                 </div>
-                <div className="bg-secondary-container/30 border border-secondary/20 p-4 rounded-xl">
-                  <p className="text-sm text-secondary font-medium mb-1">Nilai Tertinggi</p>
-                  <p className="text-2xl font-bold text-on-secondary-container">{stats.tertinggi}</p>
+                <div className="bg-green-50 border border-green-200 p-4 rounded-xl">
+                  <p className="text-sm text-green-700 font-medium mb-1">Nilai Tertinggi</p>
+                  <p className="text-2xl font-bold text-green-700">{stats.tertinggi}</p>
                 </div>
                 <div className="bg-error-container border border-error/20 p-4 rounded-xl">
                   <p className="text-sm text-error font-medium mb-1">Nilai Terendah</p>
@@ -411,9 +420,9 @@ export default function RekapNilai() {
               </div>
 
               {/* Tabel */}
-              <div className="overflow-x-auto border rounded-xl">
+              <div className="overflow-x-auto border border-bone-200 rounded-2xl">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-surface-container-low text-on-surface-variant border-b border-outline-variant">
+                  <thead className="bg-bone-50 text-on-surface-variant border-b border-bone-200">
                     <tr>
                       <th className="px-4 py-3 font-semibold w-12 text-center">No</th>
                       {[
@@ -440,9 +449,9 @@ export default function RekapNilai() {
                       <th className="px-4 py-3 font-semibold text-center w-24">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-outline-variant/40">
+                  <tbody className="divide-y divide-bone-200">
                     {displayData.map((sesi: any, index: number) => (
-                      <tr key={sesi.sesiId ?? sesi.siswa.id} className="hover:bg-surface-container-low/70 transition-colors">
+                      <tr key={sesi.sesiId ?? sesi.siswa.id} className="hover:bg-navy-50 transition-colors">
                         <td className="px-4 py-3 text-center text-on-surface-variant">{index + 1}</td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-on-surface">{sesi.siswa.nama}</p>
@@ -451,17 +460,7 @@ export default function RekapNilai() {
                         <td className="px-4 py-3 text-on-surface-variant">{sesi.siswa.kelas?.nama || '-'}</td>
                         <td className="px-4 py-3">
                           <div className="flex flex-col items-center gap-1.5">
-                            <span className={`inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-md font-bold text-sm ${getScoreColor(sesi.nilaiAkhir)}`}>
-                              {sesi.nilaiAkhir !== null ? sesi.nilaiAkhir : '—'}
-                            </span>
-                            {sesi.nilaiAkhir !== null && (
-                              <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden max-w-[72px]">
-                                <div
-                                  className={`h-full rounded-full ${sesi.nilaiAkhir >= 75 ? 'bg-secondary-container/300' : sesi.nilaiAkhir >= 60 ? 'bg-tertiary-fixed/500' : 'bg-error-container0'}`}
-                                  style={{ width: `${sesi.nilaiAkhir}%` }}
-                                />
-                              </div>
-                            )}
+                            <ChipNilai nilai={sesi.nilaiAkhir} kosong="—" />
                           </div>
                         </td>
                         <td className="px-4 py-4 text-center">
@@ -478,16 +477,21 @@ export default function RekapNilai() {
                             const d = durasiMenit(sesi.mulaiAt, sesi.selesaiAt);
                             return d !== null
                               ? <span className="font-medium text-on-surface">{d} <span className="text-xs text-on-surface-variant font-normal">mnt</span></span>
-                              : <span className="text-outline-variant">—</span>;
+                              : <span className="text-outline">—</span>;
                           })()}
                         </td>
                         <td className="px-4 py-4 text-center">
                           {sesi.pelanggaran?.length > 0 ? (
-                            <Badge variant="outline" className="text-error border-error/20 bg-error-container">
-                              <AlertTriangle className="w-3 h-3 mr-1" /> {sesi.pelanggaran.length}x
-                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetail(sesi.sesiId)}
+                              title="Lihat rincian pelanggaran"
+                              className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700 ring-1 ring-red-200 hover:bg-red-100"
+                            >
+                              <AlertTriangle className="w-3 h-3" /> {sesi.pelanggaran.filter((p: any) => !hanyaDicatat(p.tipe)).length}x
+                            </button>
                           ) : (
-                            <span className="text-outline-variant">—</span>
+                            <span className="text-outline">—</span>
                           )}
                         </td>
                         <td className="px-4 py-4 text-center">
@@ -495,7 +499,7 @@ export default function RekapNilai() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-primary bg-primary-container/15 hover:bg-primary-container/30 h-8"
+                              className="text-primary bg-navy-50 hover:bg-navy-50 h-8"
                               onClick={() => handleOpenDetail(sesi.sesiId)}
                               disabled={!sesi.sesiId}
                             >
@@ -504,7 +508,7 @@ export default function RekapNilai() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-on-tertiary-fixed hover:bg-tertiary-fixed/50 h-8 px-2"
+                              className="text-amber-900 hover:bg-amber-50 h-8 px-2"
                               onClick={() => setResetTarget({
                                 sesiId: sesi.sesiId,
                                 nama: sesi.siswa.nama,
@@ -537,26 +541,26 @@ export default function RekapNilai() {
 
       {/* ── Modal Konfirmasi Reset Sesi ──────────────────── */}
       {resetTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={resetModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="reset-sesi-title"
-            className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200"
           >
             <div className="px-6 pt-6 pb-4">
-              <div className="mx-auto w-12 h-12 rounded-full bg-tertiary-fixed/50 flex items-center justify-center mb-3">
-                <RotateCcw className="w-6 h-6 text-on-tertiary-fixed" />
+              <div className="mx-auto w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center mb-3">
+                <RotateCcw className="w-6 h-6 text-amber-900" />
               </div>
-              <h2 id="reset-sesi-title" className="text-lg font-bold text-on-surface text-center">
+              <h2 id="reset-sesi-title" className="font-display text-lg font-bold text-on-surface text-center">
                 Reset Sesi Ujian?
               </h2>
               <p className="text-sm text-on-surface-variant text-center mt-1">
                 <strong className="text-on-surface">{resetTarget.nama}</strong>
-                <span className="text-outline-variant"> (NIS {resetTarget.nis})</span>
+                <span className="text-outline"> (NIS {resetTarget.nis})</span>
               </p>
-              <div className="mt-4 text-xs text-on-tertiary-fixed bg-tertiary-fixed/50 border border-tertiary-fixed rounded-lg p-3">
+              <div className="mt-4 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
                 Jawaban, nilai, dan catatan pelanggaran siswa ini akan <strong>dihapus permanen</strong>. Siswa bisa mengerjakan ujian dari awal lagi.
               </div>
             </div>
@@ -574,7 +578,7 @@ export default function RekapNilai() {
                 type="button"
                 onClick={handleResetSesi}
                 disabled={isResetting}
-                className="flex-1 bg-tertiary hover:bg-tertiary/90"
+                className="flex-1 bg-amber-700 text-white hover:bg-amber-800"
               >
                 {isResetting ? 'Memproses...' : 'Ya, Reset'}
               </Button>

@@ -1,9 +1,11 @@
-// Token kode akses untuk dashboard publik dan kiosk presensi siswa. Hilang saat tab browser ditutup.
-type JenisAkses = 'dashboard' | 'siswa';
+// Token kode akses untuk dashboard publik, kiosk presensi, dan form lapor. Hilang saat tab browser ditutup.
+export type JenisAkses = 'dashboard' | 'siswa' | 'guru' | 'lapor';
 
-const AWALAN: Record<JenisAkses, string> = {
-  dashboard: '/api/dashboard/',
-  siswa:     '/api/presensi/siswa',
+const AWALAN: Record<JenisAkses, string[]> = {
+  dashboard: ['/api/dashboard/'],
+  siswa:     ['/api/presensi/siswa'],
+  guru:      ['/api/presensi/guru'],
+  lapor:     ['/api/siswa-by-kelas', '/api/laporan-potensi', '/api/upload/laporan-bukti'],
 };
 const kunci = (jenis: JenisAkses) => `akses_${jenis}`;
 
@@ -14,7 +16,7 @@ export const ambilTokenAkses  = (jenis: JenisAkses) => sessionStorage.getItem(ku
 export const simpanTokenAkses = (jenis: JenisAkses, token: string) => sessionStorage.setItem(kunci(jenis), token);
 
 const jenisDari = (url: string) =>
-  (Object.keys(AWALAN) as JenisAkses[]).find(j => url.startsWith(AWALAN[j]));
+  (Object.keys(AWALAN) as JenisAkses[]).find(j => AWALAN[j].some(a => url.startsWith(a)));
 
 /** Header tambahan, hanya untuk endpoint yang dilindungi kode akses. */
 export function headerAkses(url: string): Record<string, string> {

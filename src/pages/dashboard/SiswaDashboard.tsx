@@ -4,36 +4,29 @@ import { FileText, ClipboardList, TrendingUp, ArrowRight, Sparkles, BookOpen } f
 import { toast } from 'sonner';
 import api from '../../lib/api';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { ChipNilai } from '../../components/Nilai';
 
-type Accent = 'primary' | 'secondary' | 'tertiary';
-const ACCENT_CLASS: Record<Accent, { bg: string; text: string }> = {
-  primary:   { bg: 'bg-primary-container/15',   text: 'text-primary' },
-  secondary: { bg: 'bg-secondary-container/40', text: 'text-on-secondary-container' },
-  tertiary:  { bg: 'bg-tertiary-fixed',         text: 'text-on-tertiary-fixed' },
-};
-
-function StatCard({ icon: Icon, label, value, accent = 'primary' }: {
-  icon: React.ElementType; label: string; value: number | string; accent?: Accent;
+function StatCard({ icon: Icon, label, value }: {
+  icon: React.ElementType; label: string; value: number | string;
 }) {
-  const c = ACCENT_CLASS[accent];
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4">
-      <div className={`w-12 h-12 ${c.bg} rounded-xl flex items-center justify-center shrink-0`}>
-        <Icon className={`w-6 h-6 ${c.text}`} />
+    <div className="flex items-center gap-4 rounded-3xl border border-bone-200 bg-white p-5 shadow-sm">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-primary">
+        <Icon className="h-6 w-6" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-label-md text-on-surface-variant">{label}</p>
-        <p className="text-3xl font-bold text-on-surface mt-0.5">{value}</p>
+        <p className="text-sm text-on-surface-variant">{label}</p>
+        <p className="mt-0.5 font-display text-3xl font-extrabold tabular-nums text-on-surface">{value}</p>
       </div>
     </div>
   );
 }
 
-const nilaiColor = (n: number) => {
-  if (n >= 75) return 'text-secondary';
-  if (n >= 60) return 'text-on-tertiary-fixed';
-  return 'text-error';
-};
+const AKSES_CEPAT = [
+  { ke: '/dashboard/siswa/ujian', ikon: FileText, judul: 'Daftar Ujian Aktif', teks: 'Ujian yang sedang berjalan dan siap dikerjakan.' },
+  { ke: '/dashboard/siswa/riwayat', ikon: ClipboardList, judul: 'Riwayat Nilai', teks: 'Histori nilai dari ujian yang sudah diselesaikan.' },
+  { ke: '/dashboard/siswa/riwayat-nilai', ikon: BookOpen, judul: 'Rekap per Mata Pelajaran', teks: 'Nilai rata-rata dan daftar ujian per mapel.' },
+];
 
 export default function SiswaDashboard() {
   const [data, setData] = useState<any>(null);
@@ -73,123 +66,92 @@ export default function SiswaDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome banner — primary jadi sorotan utama */}
-      <div className="bg-primary text-on-primary rounded-xl p-6 sm:p-8 overflow-hidden relative">
-        <div className="relative z-10 max-w-2xl">
-          <p className="text-label-sm uppercase tracking-wider font-bold text-on-primary/70 mb-1">Selamat datang kembali</p>
-          <h1 className="text-headline-md leading-tight">Ringkasan akademis Anda hari ini.</h1>
+      {/* Banner sambutan */}
+      <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-navy-700 via-navy-800 to-navy-950 p-6 text-white sm:p-10">
+        <div aria-hidden className="bg-kawung absolute inset-0 text-white opacity-[0.06]" />
+        <div className="relative max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-widest text-bone-200">Selamat datang kembali</p>
+          <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">Ringkasan akademis Anda hari ini.</h1>
           {ujianAktifCount > 0 ? (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-on-primary/15 px-3 py-1 text-label-sm font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/20">
+                <Sparkles className="h-4 w-4" />
                 {ujianAktifCount} ujian aktif menunggu
               </span>
               <Link
                 to="/dashboard/siswa/ujian"
-                className="inline-flex items-center gap-1.5 rounded-full bg-on-primary text-primary px-5 py-2 font-bold uppercase tracking-wider text-label-md hover:bg-on-primary/90 active:translate-y-px transition-all"
+                className="inline-flex items-center gap-1.5 rounded-full bg-bone-100 px-5 py-2 text-sm font-bold text-navy-900 transition-colors hover:bg-white"
               >
-                Mulai Sekarang <ArrowRight className="w-4 h-4" />
+                Mulai Sekarang <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           ) : (
-            <p className="text-on-primary/85 mt-3 text-sm">Saat ini tidak ada ujian aktif. Tetap pantau dashboard ini secara berkala.</p>
+            <p className="mt-3 text-sm text-white/80">Saat ini tidak ada ujian aktif. Tetap pantau dashboard ini secara berkala.</p>
           )}
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard icon={FileText}      label="Ujian Aktif"     value={ujianAktifCount}             accent="tertiary"  />
-        <StatCard icon={ClipboardList} label="Ujian Selesai"   value={ujianSelesaiCount}           accent="primary"   />
-        <StatCard icon={TrendingUp}    label="Rata-Rata Nilai" value={data?.rataRataNilai || 0}    accent="secondary" />
+      {/* Kartu angka */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <StatCard icon={FileText} label="Ujian Aktif" value={ujianAktifCount} />
+        <StatCard icon={ClipboardList} label="Ujian Selesai" value={ujianSelesaiCount} />
+        <StatCard icon={TrendingUp} label="Rata-Rata Nilai" value={data?.rataRataNilai || 0} />
       </div>
 
-      {/* Quick access + aktivitas terakhir */}
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
         {/* Akses cepat */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl">
-          <div className="px-6 py-5 border-b border-outline-variant">
-            <h2 className="text-headline-sm text-on-surface">Akses Cepat</h2>
-            <p className="text-sm text-on-surface-variant mt-0.5">Jalan pintas ke ujian dan riwayat.</p>
+        <section className="rounded-3xl border border-bone-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="font-display text-xl font-bold text-on-surface">Akses Cepat</h2>
+          <p className="mt-0.5 text-sm text-on-surface-variant">Jalan pintas ke ujian dan riwayat.</p>
+          <div className="mt-5 space-y-3">
+            {AKSES_CEPAT.map(({ ke, ikon: Ikon, judul, teks }) => (
+              <Link
+                key={ke}
+                to={ke}
+                className="group flex items-center gap-4 rounded-2xl border border-bone-200 p-4 transition-colors hover:border-primary hover:bg-navy-50"
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                  <Ikon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold text-on-surface">{judul}</h3>
+                  <p className="text-sm text-on-surface-variant">{teks}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+              </Link>
+            ))}
           </div>
-          <div className="p-5 space-y-3">
-            <Link
-              to="/dashboard/siswa/ujian"
-              className="group flex items-center gap-4 p-4 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-primary-container/10 transition-all"
-            >
-              <div className="w-10 h-10 bg-primary-container/15 text-primary rounded-lg flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-on-primary transition-colors">
-                <FileText className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-on-surface group-hover:text-primary transition-colors">Daftar Ujian Aktif</h3>
-                <p className="text-sm text-on-surface-variant">Ujian yang sedang berjalan dan siap dikerjakan.</p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-on-surface-variant group-hover:text-primary transition-colors" />
-            </Link>
-            <Link
-              to="/dashboard/siswa/riwayat"
-              className="group flex items-center gap-4 p-4 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-primary-container/10 transition-all"
-            >
-              <div className="w-10 h-10 bg-secondary-container/40 text-on-secondary-container rounded-lg flex items-center justify-center shrink-0 group-hover:bg-secondary group-hover:text-on-secondary transition-colors">
-                <ClipboardList className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-on-surface group-hover:text-primary transition-colors">Riwayat Nilai</h3>
-                <p className="text-sm text-on-surface-variant">Histori nilai dari ujian yang sudah diselesaikan.</p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-on-surface-variant group-hover:text-primary transition-colors" />
-            </Link>
-            <Link
-              to="/dashboard/siswa/riwayat-nilai"
-              className="group flex items-center gap-4 p-4 rounded-lg border border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-primary-container/10 transition-all"
-            >
-              <div className="w-10 h-10 bg-tertiary-fixed/30 text-on-tertiary-fixed rounded-lg flex items-center justify-center shrink-0 group-hover:bg-tertiary group-hover:text-on-tertiary transition-colors">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-on-surface group-hover:text-primary transition-colors">Rekap per Mata Pelajaran</h3>
-                <p className="text-sm text-on-surface-variant">Nilai rata-rata dan daftar ujian per mapel.</p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-on-surface-variant group-hover:text-primary transition-colors" />
-            </Link>
-          </div>
-        </div>
+        </section>
 
         {/* Aktivitas terakhir */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl">
-          <div className="px-6 py-5 border-b border-outline-variant">
-            <h2 className="text-headline-sm text-on-surface">Aktivitas Terakhir</h2>
-            <p className="text-sm text-on-surface-variant mt-0.5">Ujian yang baru saja Anda selesaikan.</p>
-          </div>
-          <div className="p-5">
-            {data?.ujianSelesai && data.ujianSelesai.length > 0 ? (
-              <div className="space-y-2">
-                {data.ujianSelesai.slice(0, 3).map((sesi: any) => (
-                  <Link
-                    key={sesi.id}
-                    to={`/dashboard/siswa/hasil/${sesi.id}`}
-                    className="flex items-center justify-between gap-3 p-3 rounded-lg hover:bg-surface-container transition-colors border border-transparent hover:border-outline-variant"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-on-surface truncate">{sesi.ujian?.judul || '-'}</p>
-                      <p className="text-xs text-on-surface-variant">
-                        {new Date(sesi.selesaiAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                      </p>
-                    </div>
-                    <span className={`text-2xl font-bold tabular-nums ${nilaiColor(sesi.nilaiAkhir)}`}>
-                      {sesi.nilaiAkhir}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="py-8 text-center">
-                <ClipboardList className="w-10 h-10 text-outline-variant mx-auto mb-2" />
-                <p className="text-sm text-on-surface-variant">Belum ada ujian yang diselesaikan.</p>
-              </div>
-            )}
-          </div>
-        </div>
+        <section className="rounded-3xl border border-bone-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="font-display text-xl font-bold text-on-surface">Aktivitas Terakhir</h2>
+          <p className="mt-0.5 text-sm text-on-surface-variant">Ujian yang baru saja Anda selesaikan.</p>
+          {data?.ujianSelesai && data.ujianSelesai.length > 0 ? (
+            <div className="mt-3 divide-y divide-bone-200">
+              {data.ujianSelesai.slice(0, 3).map((sesi: any) => (
+                <Link
+                  key={sesi.id}
+                  to={`/dashboard/siswa/hasil/${sesi.id}`}
+                  className="group flex items-center justify-between gap-3 py-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-on-surface group-hover:text-primary">{sesi.ujian?.judul || '-'}</p>
+                    <p className="mt-0.5 text-xs text-on-surface-variant">
+                      {new Date(sesi.selesaiAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </p>
+                  </div>
+                  <ChipNilai nilai={sesi.nilaiAkhir} />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="py-12 text-center">
+              <ClipboardList className="mx-auto mb-2 h-10 w-10 text-outline-variant" />
+              <p className="text-sm text-on-surface-variant">Belum ada ujian yang diselesaikan.</p>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

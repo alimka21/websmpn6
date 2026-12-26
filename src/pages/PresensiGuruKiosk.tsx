@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, LogIn, LogOut, MapPin, Timer } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
+import { useAksesKode } from '../hooks/useAksesKode';
 import { useJamServer } from '../hooks/useJamServer';
 import {
   AngkaKiosk, BerhasilKiosk, INPUT_KIOSK, KioskLayout, KotakScan, Lencana, RekapKiosk, Strip, type StatusHadir,
@@ -12,7 +12,6 @@ interface GuruInfo {
   id: string;
   nama: string;
   nip: string;
-  rfidKode?: string | null;
   statusHariIni: {
     sudahDatang: boolean;
     sudahPulang: boolean;
@@ -50,13 +49,8 @@ function labelKeterlambatan(menit: number): string {
 }
 
 export default function PresensiGuruKiosk() {
-  const navigate   = useNavigate();
   const { sekarang, zona } = useJamServer();
-
-  // Tanpa kode akses: buka modal kode di halaman depan
-  useEffect(() => {
-    if (!sessionStorage.getItem('presensi_guru_ok')) navigate('/', { replace: true, state: { akses: 'guru' } });
-  }, [navigate]);
+  const punyaAkses = useAksesKode('guru');
 
   const [nip, setNip]                   = useState('');
   const [loading, setLoading]           = useState(false);
@@ -79,6 +73,7 @@ export default function PresensiGuruKiosk() {
 
   // Ambil geolocation browser
   useEffect(() => {
+    if (!punyaAkses) return;
     if (!navigator.geolocation) {
       setGeoStatus('error');
       setGeoError('Browser tidak mendukung geolokasi');
@@ -100,12 +95,11 @@ export default function PresensiGuruKiosk() {
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, []);
+  }, [punyaAkses]);
 
   useEffect(() => {
-    loadGuruList();
-    inputRef.current?.focus();
-  }, []);
+    if (punyaAkses) loadGuruList();
+  }, [punyaAkses]);
 
   const loadGuruList = async () => {
     setLoadingList(true);
@@ -220,6 +214,8 @@ export default function PresensiGuruKiosk() {
   useEffect(() => {
     if (!loading && geoStatus === 'ok') inputRef.current?.focus();
   }, [loading, geoStatus]);
+
+  if (!punyaAkses) return null;
 
   const belumCount = Math.max(0, totalGuru - hadirCount);
 

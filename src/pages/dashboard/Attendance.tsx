@@ -12,7 +12,7 @@ export default function Attendance() {
   const [activeTab, setActiveTab] = useState<'INPUT' | 'REKAP'>('INPUT');
   const [kelasList, setKelasList] = useState<any[]>([]);
   const [selectedKelas, setSelectedKelas] = useState<string>('');
-  
+
   // Tab Input State
   const [tanggalPilih, setTanggalPilih] = useState(new Date().toISOString().slice(0,10));
   const [presensiSiswa, setPresensiSiswa] = useState<any[]>([]); // id, nama, status, keterangan
@@ -58,10 +58,10 @@ export default function Attendance() {
       setIsLoadingSiswa(true);
       // 1. Ambil daftar siswa
       const listSiswa: any[] = await api.get(`/api/guru/siswa?kelasId=${selectedKelas}`);
-      
+
       // 2. Cek apakah di tanggal tersebut sudah ada presensi?
       const existingPresensi = await api.get(`/api/guru/presensi?kelasId=${selectedKelas}&tanggal=${tanggalPilih}`);
-      
+
       if (existingPresensi.length > 0) {
         setHasExistingPresensi(true);
         // Map data yang sudah ada
@@ -108,7 +108,7 @@ export default function Attendance() {
   const handleChangeStatus = (id: string, status: string) => {
     setPresensiSiswa(prev => prev.map(s => s.id === id ? { ...s, status } : s));
   };
-  
+
   const handleChangeKet = (id: string, val: string) => {
     setPresensiSiswa(prev => prev.map(s => s.id === id ? { ...s, keterangan: val } : s));
   };
@@ -176,7 +176,7 @@ export default function Attendance() {
         tanggal: new Date(tanggalPilih).toISOString(),
         presensi: data
       });
-      
+
       setHasExistingPresensi(true);
       toast.success('Presensi berhasil disimpan!');
     } catch (error: any) {
@@ -196,19 +196,19 @@ export default function Attendance() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface">Presensi Sesi Saya</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Presensi Sesi Saya</h1>
           <p className="text-on-surface-variant mt-1">Catatan kehadiran siswa untuk sesi pelajaran yang Anda ampu. Guru lain punya catatan terpisah.</p>
         </div>
-        
+
         <div className="flex p-1.5 bg-surface-container rounded-2xl w-fit">
           <button
-            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'INPUT' ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'INPUT' ? 'bg-white text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
             onClick={() => setActiveTab('INPUT')}
           >
             Input Presensi
           </button>
           <button
-            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'REKAP' ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
+            className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${activeTab === 'REKAP' ? 'bg-white text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
             onClick={() => setActiveTab('REKAP')}
           >
             Rekap Bulanan
@@ -216,10 +216,10 @@ export default function Attendance() {
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-        <div className="px-6 py-5 border-b border-outline-variant">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+        <div className="px-6 py-5 border-b border-bone-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 className="text-xl font-semibold text-on-surface">{activeTab === 'INPUT' ? 'Input Kehadiran' : 'Rekap Kehadiran'}</h2>
+            <h2 className="font-display text-xl font-bold text-on-surface">{activeTab === 'INPUT' ? 'Input Kehadiran' : 'Rekap Kehadiran'}</h2>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <Select value={selectedKelas} onChange={e => setSelectedKelas(e.target.value)} disabled={kelasList.length === 0} className="w-full sm:w-56">
                 {kelasList.length === 0 && <option value="">Pilih Kelas</option>}
@@ -227,10 +227,10 @@ export default function Attendance() {
                   <option key={k.id} value={k.id}>{k.nama} (Tingkat {k.tingkat})</option>
                 ))}
               </Select>
-              
+
               {activeTab === 'INPUT' ? (
-                <Input 
-                  type="date" 
+                <Input
+                  type="date"
                   className="w-full sm:w-48"
                   value={tanggalPilih}
                   onChange={e => setTanggalPilih(e.target.value)}
@@ -254,7 +254,7 @@ export default function Attendance() {
         </div>
         <div className="p-6">
           {kelasList.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant rounded-xl">
+            <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-bone-200 rounded-xl">
               <p className="text-lg font-medium text-on-surface">Tidak ada kelas</p>
               <p className="text-sm">Buat kelas terlebih dahulu di menu Siswa & Kelas.</p>
             </div>
@@ -263,12 +263,12 @@ export default function Attendance() {
               {isLoadingSiswa ? (
                 <div className="py-12 text-center text-on-surface-variant">Memuat data siswa...</div>
               ) : presensiSiswa.length === 0 ? (
-                <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant rounded-xl">
+                <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-bone-200 rounded-xl">
                    <p className="text-lg font-medium text-on-surface">Belum ada siswa di kelas ini</p>
                 </div>
               ) : (
                 <>
-                  <div className="flex justify-between items-center bg-surface-container-low p-3 rounded-lg border border-outline-variant">
+                  <div className="flex justify-between items-center bg-bone-50 p-3 rounded-lg border border-bone-200">
                     <div className="flex items-center gap-2 text-sm">
                       <CalendarIcon className="w-4 h-4 text-primary" />
                       <span className="font-medium text-on-surface">{formatDate(tanggalPilih)}</span>
@@ -279,7 +279,7 @@ export default function Attendance() {
                     <Button
                       size="sm"
                       onClick={handleMarkAllHadir}
-                      className="bg-secondary hover:bg-secondary/90 text-white"
+                      className="bg-green-700 hover:bg-green-700/90 text-white"
                       title="Set semua siswa jadi HADIR"
                     >
                       <CheckSquare className="w-4 h-4 mr-1.5" /> Hadir Semua
@@ -289,16 +289,16 @@ export default function Attendance() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead>
-                        <tr className="border-b border-outline-variant">
+                        <tr className="border-b border-bone-200 bg-bone-50">
                           <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider w-16">No</th>
                           <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Nama Siswa</th>
                           <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider min-w-[280px]">Status Kehadiran</th>
                           <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Keterangan</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-outline-variant/40">
+                      <tbody className="divide-y divide-bone-200">
                         {presensiSiswa.map((siswa, idx) => (
-                          <tr key={siswa.id} className="hover:bg-surface-container-low/50 transition-colors group">
+                          <tr key={siswa.id} className="hover:bg-navy-50 transition-colors group">
                             <td className="px-4 py-3 text-on-surface-variant">{idx + 1}</td>
                             <td className="px-4 py-3 font-medium text-on-surface">
                               {siswa.nama}
@@ -307,21 +307,21 @@ export default function Attendance() {
                             <td className="px-4 py-3">
                               <div className="flex flex-wrap gap-3">
                                 {[
-                                  {val: 'HADIR', label: 'Hadir', col: 'text-on-secondary-container bg-secondary-container/30 border-secondary/30'}, 
-                                  {val: 'IZIN', label: 'Izin', col: 'text-on-tertiary-fixed bg-tertiary-fixed/50 border-tertiary-fixed'}, 
-                                  {val: 'SAKIT', label: 'Sakit', col: 'text-on-tertiary-fixed bg-tertiary-fixed/50 border-tertiary-fixed'}, 
+                                  {val: 'HADIR', label: 'Hadir', col: 'text-green-700 bg-green-50 border-green-200'},
+                                  {val: 'IZIN', label: 'Izin', col: 'text-amber-900 bg-amber-50 border-amber-200'},
+                                  {val: 'SAKIT', label: 'Sakit', col: 'text-amber-900 bg-amber-50 border-amber-200'},
                                   {val: 'ALPHA', label: 'Alpha', col: 'text-error bg-error-container border-error/20'}
                                 ].map(st => (
                                   <label key={st.val} className={`flex items-center gap-1.5 px-2 py-1 rounded-md border cursor-pointer transition-colors ${siswa.status === st.val ? st.col : 'text-on-surface-variant border-transparent hover:bg-surface-container'}`}>
-                                    <input 
-                                      type="radio" 
-                                      name={`status-${siswa.id}`} 
+                                    <input
+                                      type="radio"
+                                      name={`status-${siswa.id}`}
                                       value={st.val}
                                       checked={siswa.status === st.val}
                                       onChange={() => handleChangeStatus(siswa.id, st.val)}
                                       className="sr-only"
                                     />
-                                    <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${siswa.status === st.val ? 'border-current bg-current' : 'border-outline-variant bg-white'}`}>
+                                    <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${siswa.status === st.val ? 'border-current bg-current' : 'border-bone-200 bg-white'}`}>
                                        {siswa.status === st.val && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                                     </div>
                                     <span className="text-xs font-medium">{st.label}</span>
@@ -343,8 +343,8 @@ export default function Attendance() {
                     </table>
                   </div>
 
-                  <div className="flex justify-end pt-4 mt-2 border-t border-outline-variant">
-                    <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-primary hover:bg-primary/90 gap-2 px-8">
+                  <div className="flex justify-end pt-4 mt-2 border-t border-bone-200">
+                    <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-primary gap-2 px-8">
                       {isSubmitting ? (
                         <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                       ) : <Save className="w-4 h-4" />}
@@ -360,7 +360,7 @@ export default function Attendance() {
               {isLoadingRekap ? (
                 <div className="py-12 text-center text-on-surface-variant">Memuat rekapitulasi...</div>
               ) : rekapData.length === 0 ? (
-                <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant rounded-xl">
+                <div className="py-12 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-bone-200 rounded-xl">
                    <p className="text-lg font-medium text-on-surface">Belum ada data</p>
                    <p className="text-sm">Tidak ada data presensi pada bulan ini.</p>
                 </div>
@@ -388,10 +388,10 @@ export default function Attendance() {
                     </Button>
                   </div>
 
-                  <div className="overflow-x-auto rounded-xl border border-outline-variant">
+                  <div className="overflow-x-auto rounded-xl border border-bone-200">
                     <table className="w-full text-left">
                       <thead>
-                        <tr className="border-b border-outline-variant">
+                        <tr className="border-b border-bone-200 bg-bone-50">
                           {[
                             { field: 'nama', label: 'Nama Siswa', cls: '' },
                             { field: 'hadir', label: 'Hadir', cls: 'text-center' },
@@ -400,7 +400,7 @@ export default function Attendance() {
                             { field: 'alpha', label: 'Alpha', cls: 'text-center' },
                             { field: 'persentase', label: '% Kehadiran', cls: 'text-center' },
                           ].map(col => (
-                            <th key={col.field} className={`px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider cursor-pointer select-none hover:bg-surface-container-low ${col.cls}`} onClick={() => handleSort(col.field)}>
+                            <th key={col.field} className={`px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider cursor-pointer select-none hover:bg-bone-50 ${col.cls}`} onClick={() => handleSort(col.field)}>
                               <span className="inline-flex items-center gap-1">
                                 {col.label}
                                 {sortField === col.field
@@ -412,16 +412,16 @@ export default function Attendance() {
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-outline-variant/40">
+                      <tbody className="divide-y divide-bone-200">
                         {sortedRekap.map((siswa, idx) => (
-                          <tr key={idx} className="hover:bg-surface-container-low/50 transition-colors group">
+                          <tr key={idx} className="hover:bg-navy-50 transition-colors group">
                             <td className="px-4 py-3 font-medium text-on-surface">
                               {siswa.nama}
                               <div className="text-xs text-on-surface-variant font-normal">{siswa.nis}</div>
                             </td>
-                            <td className="px-4 py-3 text-center font-medium text-on-secondary-container">{siswa.hadir}</td>
-                            <td className="px-4 py-3 text-center text-on-tertiary-fixed">{siswa.izin}</td>
-                            <td className="px-4 py-3 text-center text-on-tertiary-fixed">{siswa.sakit}</td>
+                            <td className="px-4 py-3 text-center font-medium text-green-700">{siswa.hadir}</td>
+                            <td className="px-4 py-3 text-center text-amber-900">{siswa.izin}</td>
+                            <td className="px-4 py-3 text-center text-amber-900">{siswa.sakit}</td>
                             <td className="px-4 py-3 text-center text-error font-medium">{siswa.alpha}</td>
                             <td className="px-4 py-3 text-center font-bold" style={{ color: getPercentageColor(siswa.persentase) }}>
                               {siswa.persentase}%

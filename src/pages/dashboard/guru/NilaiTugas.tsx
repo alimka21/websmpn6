@@ -34,7 +34,7 @@ const JENIS_LABEL: Record<string, string> = {
 
 function ConfirmModal({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+    <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm px-4">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 bg-error/10 rounded-xl flex items-center justify-center shrink-0">
@@ -46,7 +46,7 @@ function ConfirmModal({ onConfirm, onCancel }: { onConfirm: () => void; onCancel
           </div>
         </div>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 px-4 py-2.5 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
+          <button onClick={onCancel} className="flex-1 px-4 py-2.5 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
           <button onClick={onConfirm} className="flex-1 px-4 py-2.5 bg-error text-white rounded-xl text-sm font-semibold hover:bg-error/90 transition-colors">Hapus</button>
         </div>
       </div>
@@ -134,14 +134,14 @@ function TabDaftar({ kelasList, onInputNilai }: {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-on-surface">Daftar Kolom Nilai</h3>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors">
+        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold transition-colors">
           <Plus className="w-4 h-4" /> Tambah Kolom Nilai
         </button>
       </div>
 
       {/* Form */}
       {showForm && (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 space-y-4">
+        <div className="bg-white border border-bone-200 rounded-3xl shadow-sm p-5 space-y-4">
           <h4 className="font-semibold text-on-surface text-sm">{editItem ? 'Edit Kolom Nilai' : 'Tambah Kolom Nilai Baru'}</h4>
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Judul */}
@@ -149,7 +149,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
               <label className="text-xs font-semibold text-on-surface-variant">Judul <span className="text-error">*</span></label>
               <input type="text" value={fJudul} onChange={e => setFJudul(e.target.value)}
                 placeholder="Contoh: Ulangan Lisan Bab 4"
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.judul ? 'border-error' : 'border-outline-variant'}`} />
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.judul ? 'border-error' : 'border-bone-200'}`} />
               {fErrors.judul && <p className="text-xs text-error">{fErrors.judul}</p>}
             </div>
             {/* Jenis */}
@@ -157,7 +157,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
               <label className="text-xs font-semibold text-on-surface-variant">Jenis Tugas <span className="text-error">*</span></label>
               <div className="relative">
                 <select value={fJenis} onChange={e => setFJenis(e.target.value)}
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
+                  className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
                   {JENIS_OPTIONS.map(j => <option key={j} value={j}>{JENIS_LABEL[j]}</option>)}
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
@@ -167,14 +167,14 @@ function TabDaftar({ kelasList, onInputNilai }: {
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-on-surface-variant">Tanggal <span className="text-error">*</span></label>
               <input type="date" value={fTanggal} onChange={e => setFTanggal(e.target.value)}
-                className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
             </div>
             {/* Materi */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-on-surface-variant">Materi / Bab <span className="text-error">*</span></label>
               <input type="text" value={fMateri} onChange={e => setFMateri(e.target.value)}
                 placeholder="Contoh: Bab 4 — Sistem Pencernaan"
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.materi ? 'border-error' : 'border-outline-variant'}`} />
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.materi ? 'border-error' : 'border-bone-200'}`} />
               {fErrors.materi && <p className="text-xs text-error">{fErrors.materi}</p>}
             </div>
             {/* Mata Pelajaran */}
@@ -182,7 +182,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
               <label className="text-xs font-semibold text-on-surface-variant">Mata Pelajaran <span className="text-error">*</span></label>
               <input type="text" value={fMapel} onChange={e => setFMapel(e.target.value)}
                 placeholder="Contoh: Biologi"
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.mapel ? 'border-error' : 'border-outline-variant'}`} />
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${fErrors.mapel ? 'border-error' : 'border-bone-200'}`} />
               {fErrors.mapel && <p className="text-xs text-error">{fErrors.mapel}</p>}
             </div>
           </div>
@@ -193,7 +193,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
             <div className="flex flex-wrap gap-2">
               {kelasList.map(k => (
                 <button key={k.id} type="button" onClick={() => toggleKelas(k.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border-2 transition-all ${fKelasIds.includes(k.id) ? 'bg-primary/10 border-primary text-primary' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'}`}>
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border-2 transition-all ${fKelasIds.includes(k.id) ? 'bg-primary/10 border-primary text-primary' : 'border-bone-200 text-on-surface-variant hover:bg-surface-container'}`}>
                   {fKelasIds.includes(k.id) && <Check className="w-3 h-3 inline mr-1" />}
                   {k.nama}
                 </button>
@@ -203,8 +203,8 @@ function TabDaftar({ kelasList, onInputNilai }: {
           </div>
 
           <div className="flex gap-3">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
-            <button onClick={handleSave} disabled={saving} className="px-5 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2">
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
+            <button onClick={handleSave} disabled={saving} className="px-5 py-2 bg-primary text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors flex items-center gap-2">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Simpan
             </button>
           </div>
@@ -212,7 +212,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
       )}
 
       {/* Tabel */}
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-3 text-on-surface-variant text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Memuat...
@@ -232,7 +232,7 @@ function TabDaftar({ kelasList, onInputNilai }: {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30">
+              <tbody className="divide-y divide-bone-200">
                 {list.map((item, i) => (
                   <tr key={item.id} className="hover:bg-surface-container/40 transition-colors">
                     <td className="px-4 py-3 text-on-surface-variant">{i + 1}</td>
@@ -351,7 +351,7 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
               setSelectedKolomId(e.target.value);
               onKolomChange(kolomList.find(k => k.id === e.target.value) || null);
             }}
-              className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
+              className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
               <option value="">-- Pilih kolom nilai --</option>
               {kolomList.map(k => (
                 <option key={k.id} value={k.id}>{k.judul} ({k.kelasTarget.map(t => t.kelas.nama).join(', ')})</option>
@@ -362,7 +362,7 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
         </div>
         {selectedKolom && rows.length > 0 && (
           <button onClick={handleSaveAll}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors">
+            className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold transition-colors">
             <Save className="w-4 h-4" /> Simpan Semua
           </button>
         )}
@@ -405,8 +405,8 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
       )}
 
       {selectedKolomId && !loading && rows.length > 0 && (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
-          <div className="px-5 py-3 border-b border-outline-variant/30 flex items-center justify-between">
+        <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
+          <div className="px-5 py-3 border-b border-bone-200 flex items-center justify-between">
             <p className="text-xs text-on-surface-variant">
               {rows.filter(r => r.nilai !== null).length}/{rows.length} siswa sudah dinilai
             </p>
@@ -421,7 +421,7 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30">
+              <tbody className="divide-y divide-bone-200">
                 {rows.map((row, i) => (
                   <tr key={row.siswaId} className="hover:bg-surface-container/40 transition-colors">
                     <td className="px-4 py-3 text-on-surface-variant">{i + 1}</td>
@@ -438,7 +438,7 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
                           autoSave(row.siswaId, e.target.value === '' ? null : Number(e.target.value));
                         }}
                         placeholder="—"
-                        className="w-24 px-3 py-1.5 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface text-center font-semibold"
+                        className="w-24 px-3 py-1.5 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface text-center font-semibold"
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -476,7 +476,7 @@ export default function NilaiTugas() {
   const [inputKolom, setInputKolom] = useState<KolomNilai | null>(null);
 
   useEffect(() => {
-    api.get('/api/guru/kelas').then((r: any) => setKelasList(Array.isArray(r) ? r : [])).catch(() => {});
+    api.get('/api/guru/kelas').then((r: any) => setKelasList(Array.isArray(r) ? r : [])).catch(() => toast.error('Gagal memuat daftar kelas. Muat ulang halaman.'));
     api.get('/api/guru/kolom-nilai').then((r: any) => setKolomList(Array.isArray(r) ? r : [])).catch(() => {});
   }, []);
 
@@ -490,23 +490,23 @@ export default function NilaiTugas() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+        <div className="w-10 h-10 shrink-0 bg-navy-50 rounded-xl flex items-center justify-center">
           <BookOpen className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-on-surface">Nilai & Tugas</h2>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Nilai & Tugas</h1>
           <p className="text-sm text-on-surface-variant">Kelola kolom nilai dan input nilai siswa untuk tugas/ulangan non-ujian</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-surface-container-low p-1 rounded-xl w-fit">
+      <div className="flex gap-1 border border-bone-200 bg-white p-1 rounded-full w-fit">
         {[
           { key: 'daftar', label: 'Daftar Kolom' },
           { key: 'input',  label: 'Input Nilai' },
         ].map(({ key, label }) => (
           <button key={key} onClick={() => setTab(key as Tab)}
-            className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-all ${tab === key ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}>
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors ${tab === key ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-bone-100'}`}>
             {label}
           </button>
         ))}

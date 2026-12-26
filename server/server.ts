@@ -323,7 +323,7 @@ app.use("/api/presensi/verify-akses", rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
-  skip: (req) => !["dashboard", "siswa"].includes(req.body?.jenis),
+  skip: (req) => !["dashboard", "siswa", "guru", "lapor"].includes(req.body?.jenis),
   keyGenerator: (req) => `${req.body?.jenis}:${ipKeyGenerator(req.ip || '0.0.0.0')}`,
 }));
 

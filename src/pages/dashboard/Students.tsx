@@ -3,8 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../../components/ui/button';
 import { Input, Label } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
-import { Plus, Users, Pencil, Trash2, KeyRound } from 'lucide-react';
+import { Plus, Users, Pencil, Trash2 } from 'lucide-react';
 import api from '../../lib/api';
+import { useModalA11y } from '../../hooks/useModalA11y';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { useSiteConfig, tingkatOptions } from '../../hooks/useSiteConfig';
 
 export default function Students() {
@@ -15,6 +17,10 @@ export default function Students() {
   const [selectedKelas, setSelectedKelas] = useState<string>('ALL');
   const [siswaList, setSiswaList] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hapusTarget, setHapusTarget] = useState<any | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const hapusRef = useModalA11y<HTMLDivElement>(hapusTarget !== null, () => setHapusTarget(null));
 
   // Modal Siswa
   const [showSiswaModal, setShowSiswaModal] = useState(false);
@@ -22,20 +28,22 @@ export default function Students() {
   const [siswaForm, setSiswaForm] = useState({ nis: '', nama: '', kelasId: '' });
   const [isSubmittingSiswa, setIsSubmittingSiswa] = useState(false);
 
-  // Modal Kelas
+  // Modal Kelas. Tingkat awal harus sama dengan pilihan yang terlihat di layar.
+  const KELAS_KOSONG = { nama: '', tingkat: String(tingkatList[0]), tahunAjaran: '' };
   const [showKelasModal, setShowKelasModal] = useState(false);
-  const [kelasForm, setKelasForm] = useState({ nama: '', tingkat: '', tahunAjaran: '' });
+  const [kelasForm, setKelasForm] = useState(KELAS_KOSONG);
   const [isSubmittingKelas, setIsSubmittingKelas] = useState(false);
 
   const fetchKelas = async () => {
     try {
+      setErrorMsg(null);
       const res = await api.get('/api/guru/kelas');
       setKelasList(res);
       if (res.length > 0 && selectedKelas === 'ALL') {
         setSelectedKelas(res[0].id);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      setErrorMsg(error?.message || 'Gagal memuat daftar kelas.');
     }
   };
 
@@ -43,10 +51,11 @@ export default function Students() {
     if (!selectedKelas || selectedKelas === 'ALL') return;
     try {
       setIsLoading(true);
-      const res = await api.get(`/api/guru/kelas/${selectedKelas}`);
-      setSiswaList(res.siswa || []);
-    } catch (error) {
-      console.error(error);
+      setErrorMsg(null);
+      const res = await api.get(`/api/guru/siswa?kelasId=${selectedKelas}`);
+      setSiswaList(Array.isArray(res) ? res : []);
+    } catch (error: any) {
+      setErrorMsg(error?.message || 'Gagal memuat data siswa.');
     } finally {
       setIsLoading(false);
     }
@@ -98,23 +107,18 @@ export default function Students() {
     }
   };
 
-  const handleDeleteSiswa = async (id: string) => {
-    if (!confirm('Hapus siswa ini? Semua data terkait siswa akan dihapus.')) return;
+  const handleDeleteSiswa = async () => {
+    if (!hapusTarget) return;
     try {
-      await api.delete(`/api/guru/siswa/${id}`);
+      setIsDeleting(true);
+      await api.delete(`/api/guru/siswa/${hapusTarget.id}`);
+      toast.success(`Siswa "${hapusTarget.nama}" dihapus`);
+      setHapusTarget(null);
       fetchSiswa();
     } catch (error: any) {
       toast.error(error.message || 'Gagal menghapus siswa');
-    }
-  };
-
-  const handleResetPassword = async (id: string, nis: string) => {
-    if (!confirm(`Reset password siswa ini kembali menjadi NIS (${nis})?`)) return;
-    try {
-      await api.post(`/api/guru/siswa/${id}/reset-password`);
-      toast.success("Password berhasil direset!");
-    } catch (error: any) {
-      toast.error(error.message || 'Gagal mereset password');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -129,7 +133,7 @@ export default function Students() {
       setIsSubmittingKelas(true);
       const res = await api.post('/api/guru/kelas', kelasForm);
       setShowKelasModal(false);
-      setKelasForm({ nama: '', tingkat: '', tahunAjaran: '' });
+      setKelasForm(KELAS_KOSONG);
       await fetchKelas();
       setSelectedKelas(res.id);
     } catch (error: any) {
@@ -143,24 +147,24 @@ export default function Students() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-on-surface">Siswa & Kelas</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Siswa & Kelas</h1>
           <p className="text-on-surface-variant mt-1">Kelola data kelas dan siswa yang Anda ajar.</p>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
           <Button variant="outline" onClick={() => setShowKelasModal(true)} className="flex-1 md:flex-none gap-2">
             <Plus className="w-4 h-4" /> Kelas Baru
           </Button>
-          <Button onClick={() => handleOpenSiswaModal()} disabled={kelasList.length === 0} className="flex-1 md:flex-none gap-2 px-6 bg-primary hover:bg-primary/90">
+          <Button onClick={() => handleOpenSiswaModal()} disabled={kelasList.length === 0} className="flex-1 md:flex-none gap-2 px-6 bg-primary">
             <Users className="w-4 h-4" /> Tambah Siswa
           </Button>
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-        <div className="px-6 py-5 border-b border-outline-variant">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+        <div className="px-6 py-5 border-b border-bone-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold text-on-surface">Daftar Siswa</h2>
+              <h2 className="font-display text-xl font-bold text-on-surface">Daftar Siswa</h2>
               <p className="text-sm text-on-surface-variant mt-0.5">Menampilkan {siswaList.length} siswa di kelas terpilih.</p>
             </div>
             <div className="w-full sm:w-64">
@@ -175,9 +179,11 @@ export default function Students() {
         </div>
         {isLoading ? (
           <div className="py-16 flex flex-col items-center gap-3">
-            <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
             <p className="text-sm text-on-surface-variant">Memuat data siswa...</p>
           </div>
+        ) : errorMsg ? (
+          <ErrorState message={errorMsg} onRetry={() => (kelasList.length ? fetchSiswa() : fetchKelas())} />
         ) : kelasList.length === 0 ? (
           <div className="py-16 text-center space-y-2">
             <Users className="w-10 h-10 text-outline mx-auto" />
@@ -193,28 +199,28 @@ export default function Students() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-outline-variant">
-                  <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">NIS</th>
+                <tr className="border-b border-bone-200 bg-bone-50">
+                  <th className="hidden md:table-cell px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">NIS</th>
                   <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Nama Siswa</th>
-                  <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Email Pengguna</th>
+                  <th className="hidden md:table-cell px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Email Pengguna</th>
                   <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className="divide-y divide-bone-200">
                 {siswaList.map(siswa => (
-                  <tr key={siswa.id} className="hover:bg-surface-container-low/50 transition-colors group">
-                    <td className="px-4 py-3 font-mono font-medium text-on-surface">{siswa.nis}</td>
-                    <td className="px-4 py-3 font-medium text-on-surface">{siswa.nama}</td>
-                    <td className="px-4 py-3 text-on-surface-variant">{siswa.user?.email || '-'}</td>
+                  <tr key={siswa.id} className="hover:bg-navy-50 transition-colors group">
+                    <td className="hidden md:table-cell px-5 py-3 font-mono font-medium text-on-surface">{siswa.nis}</td>
+                    <td className="px-5 py-3 font-medium text-on-surface">
+                      {siswa.nama}
+                      <span className="block font-mono text-xs font-normal text-on-surface-variant md:hidden">{siswa.nis}</span>
+                    </td>
+                    <td className="hidden md:table-cell px-5 py-3 text-on-surface-variant">{siswa.user?.email || '-'}</td>
                     <td className="px-4 py-3">
                         <div className="flex justify-center gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenSiswaModal(siswa)} className="text-primary hover:text-primary hover:bg-primary-container/15 h-8 px-2" title="Edit">
+                          <Button variant="ghost" size="sm" onClick={() => handleOpenSiswaModal(siswa)} className="text-primary hover:text-primary hover:bg-navy-50 h-8 px-2" title="Edit" aria-label={`Edit ${siswa.nama}`}>
                             <Pencil className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleResetPassword(siswa.id, siswa.nis)} className="text-on-tertiary-fixed hover:text-on-tertiary-fixed hover:bg-tertiary-fixed/50 h-8 px-2" title="Reset Password">
-                            <KeyRound className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleDeleteSiswa(siswa.id)} className="text-error hover:text-error hover:bg-error-container h-8 px-2" title="Hapus">
+                          <Button variant="ghost" size="sm" onClick={() => setHapusTarget(siswa)} className="text-error hover:text-error hover:bg-error-container h-8 px-2" title="Hapus" aria-label={`Hapus ${siswa.nama}`}>
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
@@ -229,10 +235,10 @@ export default function Students() {
 
       {/* Modal Tambah/Edit Siswa */}
       {showSiswaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm shadow-2xl">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 border-b border-outline-variant">
-              <h2 className="text-xl font-semibold text-on-surface">{editingSiswa ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h2>
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm shadow-2xl">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-5 border-b border-bone-200">
+              <h2 className="font-display text-xl font-bold text-on-surface">{editingSiswa ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h2>
             </div>
             <form onSubmit={handleSaveSiswa}>
               <div className="px-6 pt-6 pb-4 space-y-4">
@@ -254,9 +260,9 @@ export default function Students() {
                   <Input id="nama" required value={siswaForm.nama} onChange={e => setSiswaForm({ ...siswaForm, nama: e.target.value })} placeholder="Nama Lengkap Siswa" />
                 </div>
               </div>
-              <div className="bg-surface-container-low px-6 py-4 border-t border-outline-variant flex justify-end gap-3">
+              <div className="bg-bone-50 px-6 py-4 border-t border-bone-200 flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setShowSiswaModal(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmittingSiswa} className="bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={isSubmittingSiswa} className="bg-primary">
                   {isSubmittingSiswa ? 'Menyimpan...' : 'Simpan Siswa'}
                 </Button>
               </div>
@@ -265,12 +271,31 @@ export default function Students() {
         </div>
       )}
 
+      {/* Modal Hapus Siswa */}
+      {hapusTarget && (
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div ref={hapusRef} role="dialog" aria-modal="true" aria-labelledby="hapus-siswa-title" className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mb-3">
+              <Trash2 className="w-6 h-6 text-red-700" />
+            </div>
+            <h2 id="hapus-siswa-title" className="font-display text-xl font-bold text-on-surface">Hapus siswa ini?</h2>
+            <p className="text-sm text-on-surface-variant mt-2">
+              <strong className="text-on-surface">{hapusTarget.nama}</strong> beserta nilai, jawaban ujian, dan presensinya akan dihapus permanen.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Button variant="outline" className="flex-1" onClick={() => setHapusTarget(null)} disabled={isDeleting}>Batal</Button>
+              <Button variant="destructive" className="flex-1" onClick={handleDeleteSiswa} disabled={isDeleting}>{isDeleting ? 'Menghapus...' : 'Ya, Hapus'}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Tambah Kelas */}
       {showKelasModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm shadow-2xl">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 border-b border-outline-variant">
-              <h2 className="text-xl font-semibold text-on-surface">Buat Kelas Baru</h2>
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm shadow-2xl">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="px-6 py-5 border-b border-bone-200">
+              <h2 className="font-display text-xl font-bold text-on-surface">Buat Kelas Baru</h2>
             </div>
             <form onSubmit={handleSaveKelas}>
               <div className="px-6 pt-6 pb-4 space-y-4">
@@ -297,9 +322,9 @@ export default function Students() {
                   </div>
                 </div>
               </div>
-              <div className="bg-surface-container-low px-6 py-4 border-t border-outline-variant flex justify-end gap-3">
+              <div className="bg-bone-50 px-6 py-4 border-t border-bone-200 flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setShowKelasModal(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmittingKelas} className="bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={isSubmittingKelas} className="bg-primary">
                   {isSubmittingKelas ? 'Menyimpan...' : 'Simpan Kelas'}
                 </Button>
               </div>

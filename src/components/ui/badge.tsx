@@ -14,9 +14,9 @@ function Badge({ className, variant = "default", ...props }: BadgeProps) {
           "border-transparent bg-primary text-on-primary hover:bg-primary-container": variant === "default",
           "border-transparent bg-surface-container text-on-surface hover:bg-outline-variant/40": variant === "secondary",
           "border-transparent bg-error text-white hover:bg-error/90": variant === "destructive",
-          "border-transparent bg-secondary text-white hover:bg-secondary/90": variant === "success",
-          "border-transparent bg-tertiary-fixed text-on-tertiary-fixed hover:bg-tertiary-fixed/80": variant === "warning",
-          "text-on-surface": variant === "outline",
+          "border-green-200 bg-green-50 text-green-700": variant === "success",
+          "border-amber-200 bg-amber-50 text-amber-800": variant === "warning",
+          "border-bone-300 text-on-surface": variant === "outline",
         },
         className
       )}

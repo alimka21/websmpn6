@@ -1,7 +1,7 @@
 # REQ-002: Sistem Ujian
 
 **Status:** ✅ Implemented  
-**Last Updated:** 2026-06-06
+**Last Updated:** 2026-12-26
 
 ---
 
@@ -45,20 +45,20 @@ Sistem ujian online dengan anti-cheat, timer, auto-submit, dan laporan nilai.
 **File:** `src/pages/exam/TakeExam.tsx`
 
 ### FR-002.4: Anti-Cheat System
-- **Deteksi:**
-  - Tab switch / minimize browser
-  - Keluar dari fullscreen
-  - Window blur (fokus ke aplikasi lain)
-  - Buka DevTools (F12, Ctrl+Shift+I)
-  - Right-click (context menu disabled)
-- **Action:**
-  - Play alarm sound (Web Audio API)
-  - Tampilkan warning modal
-  - Catat pelanggaran ke database
-  - Auto-submit jika >= 3x pelanggaran
-- **iOS Support:** Skip fullscreen (tidak didukung), tetap deteksi tab switch
+- **Mulai:** ujian terbuka di tab yang sama, layar penuh dan alarm diaktifkan dari klik tombol mulai (`ExamList`).
+- **Dihitung (batas 3):** pindah tab, jendela atau aplikasi lain, keluar layar penuh, DevTools, klik oleh skrip atau ekstensi. Satu kejadian dihitung satu kali.
+- **Hanya dicatat:** pintasan yang diblokir (`PINTASAN_DIBLOKIR`) dan membuka ulang halaman ujian (`MASUK_ULANG`).
+- **Tindakan:** alarm berulang selama siswa berada di luar halaman ujian, peringatan di layar, lalu catatan ke server. Kiriman yang gagal disimpan dan dikirim ulang.
+- **Server yang menentukan:** server menghitung pelanggaran, mengakhiri ujian pada pelanggaran ke-3, dan menolak jawaban (409) setelah ujian selesai atau 2 menit setelah batas waktu.
+- **Satu tab:** Web Locks mencegah ujian yang sama terbuka di dua tab pada satu browser.
+- **Pemantauan:** `GET /api/guru/pelanggaran-ujian` (24 jam terakhir, diperbarui tiap 15 detik). Guru melihat ujian miliknya, admin melihat semua. Rincian per siswa ada di Rekap Nilai.
 
-**File:** `src/hooks/useAntiCheat.ts`
+**Batasan browser**
+- Situs web tidak bisa benar-benar mengunci perangkat. Pintasan seperti Ctrl+T dan Alt+Tab hanya bisa ditahan di Chrome/Edge desktop saat layar penuh. Di browser lain, siswa tetap bisa berpindah, tetapi alarm berbunyi dan kejadiannya dicatat.
+- iPhone tidak mendukung layar penuh untuk halaman web. Perpindahan tab tetap terdeteksi.
+- Akun yang sama di dua perangkat belum dicegah.
+
+**File:** `src/hooks/useAntiCheat.ts`, `src/hooks/useSatuTab.ts`, `src/lib/layarUjian.ts`, `src/lib/pelanggaranUjian.ts`, `src/components/PantauPelanggaran.tsx`, `server/lib/pelanggaranUjian.ts`
 
 ### FR-002.5: Hasil & Nilai
 - **Siswa:** Lihat nilai, jawaban benar/salah, pembahasan (jika diaktifkan guru)
@@ -157,6 +157,10 @@ SISWA:
   - Resume AudioContext jika suspended
   - Volume alarm dinaikkan 0.1 → 0.3
 - **File Changed:** `src/hooks/useAntiCheat.ts`
+
+### ISS-003: Pelanggaran tidak pernah tersimpan (FIXED 2026-12-26)
+- **Root Cause:** endpoint membandingkan status dengan `BERLANGSUNG`, sedangkan nilai di database `SEDANG_BERLANGSUNG`, sehingga semua laporan diabaikan.
+- **Fix:** status diperbaiki, hitungan dan penghentian ujian dipindah ke server.
 
 ### ISS-002: Hostinger firewall block create ujian (FIXED 2026-06-06)
 - **Problem:** POST `/api/guru/ujian` return HTML challenge page

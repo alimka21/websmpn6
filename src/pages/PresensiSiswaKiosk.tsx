@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
 import { LogIn, Timer, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
-import { ambilTokenAkses, AKSES_HABIS, type DetailAksesHabis } from '../lib/aksesDashboard';
+import { useAksesKode } from '../hooks/useAksesKode';
 import { useJamServer } from '../hooks/useJamServer';
 import {
   AngkaKiosk, BerhasilKiosk, INPUT_KIOSK, KioskLayout, KotakScan, Lencana, RekapKiosk, Strip, type StatusHadir,
@@ -38,23 +37,8 @@ interface KelasSummary {
 }
 
 export default function PresensiSiswaKiosk() {
-  const navigate = useNavigate();
   const { sekarang, zona } = useJamServer();
-  const punyaAkses = !!ambilTokenAkses('siswa');
-
-  // Tanpa kode, atau kode baru saja diganti admin: buka modal kode di halaman depan
-  useEffect(() => {
-    const mintaKode = () => navigate('/', { replace: true, state: { akses: 'siswa' } });
-    if (!ambilTokenAkses('siswa')) { mintaKode(); return; }
-    const habis = (e: Event) => {
-      const { jenis, pesan } = (e as CustomEvent<DetailAksesHabis>).detail;
-      if (jenis !== 'siswa') return;
-      toast.error(pesan, { id: 'akses-kiosk' });
-      mintaKode();
-    };
-    window.addEventListener(AKSES_HABIS, habis);
-    return () => window.removeEventListener(AKSES_HABIS, habis);
-  }, [navigate]);
+  const punyaAkses = useAksesKode('siswa');
 
   // ── Input/Search state ────────────────────────────────────────────────────
   const [nis, setNis]             = useState('');

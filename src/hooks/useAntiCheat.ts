@@ -1,32 +1,29 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../lib/api';
-
-// ── Deteksi iOS Safari ────────────────────────────────────────────
-// iOS Safari TIDAK mendukung Fullscreen API (kebijakan Apple) — kita
-// harus bypass fullscreen-gate supaya siswa pengguna iPhone/iPad tetap
-// bisa mengerjakan ujian. Anti-cheat TAB_SWITCH (visibilitychange)
-// tetap aktif. Listener blur skip di iOS karena false positive saat
-// user tap address bar / pull-down notification center.
-const isIOS = typeof navigator !== 'undefined'
-  && /iPad|iPhone|iPod/.test(navigator.userAgent)
-  && !(window as any).MSStream;
-const isFullscreenSupported = !isIOS && typeof document !== 'undefined'
-  && !!document.documentElement.requestFullscreen;
+import { hanyaDicatat } from '../lib/pelanggaranUjian';
+import {
+  layarPenuhDidukung, sedangLayarPenuh, masukLayarPenuh,
+  siapkanAlarm, bunyikanAlarm, ulangiAlarm, hentikanAlarm,
+} from '../lib/layarUjian';
 
 export type ViolationType =
   | 'TAB_SWITCH' | 'FULLSCREEN_EXIT' | 'WINDOW_BLUR'
   | 'DEVTOOLS' | 'SCREENSHOT_ATTEMPT' | 'PASTE_DETECTED'
-  | 'AI_EXTENSION';
+  | 'AI_EXTENSION' | 'PINTASAN_DIBLOKIR' | 'MASUK_ULANG';
 
-// Cooldown per-tipe di luar komponen agar stabil dan tidak re-create tiap render
-const VIOLATION_COOLDOWN: Record<ViolationType, number> = {
-  TAB_SWITCH: 2000, FULLSCREEN_EXIT: 2000, WINDOW_BLUR: 2000,
-  DEVTOOLS: 5000, SCREENSHOT_ATTEMPT: 2000, PASTE_DETECTED: 4000,
-  AI_EXTENSION: 8000, // cooldown panjang — ekstensi biasanya persisten
+// Satu kejadian = satu pelanggaran. Pindah tab memicu tiga sinyal sekaligus (tab tersembunyi,
+// layar penuh tertutup, fokus hilang), jadi ketiganya berbagi satu jeda.
+const KELOMPOK: Partial<Record<ViolationType, string>> = {
+  TAB_SWITCH: 'KELUAR', FULLSCREEN_EXIT: 'KELUAR', WINDOW_BLUR: 'KELUAR',
+};
+const JEDA_MS: Record<ViolationType, number> = {
+  TAB_SWITCH: 3000, FULLSCREEN_EXIT: 3000, WINDOW_BLUR: 3000,
+  SCREENSHOT_ATTEMPT: 2000, PASTE_DETECTED: 4000, PINTASAN_DIBLOKIR: 3000, MASUK_ULANG: 0,
+  // Kondisi yang menetap: beri waktu untuk menutupnya sebelum dihitung lagi.
+  DEVTOOLS: 30_000, AI_EXTENSION: 30_000,
 };
 
 // Selektor DOM yang diinjek ekstensi AI populer di Chrome/Firefox.
-// MutationObserver cek element ini saat ditambahkan ke body.
 const AI_EXT_SELECTORS = [
   '#monica-ai-root', '#monica-ai', '.monica-ai-root',
   '#sider-bubble', '#sider-panel', '#sider-extension-root',
@@ -46,496 +43,362 @@ export interface Violation {
   timestamp: Date;
 }
 
+interface ItemAntrian { id: string; tipe: ViolationType; pesan: string }
+
 interface UseAntiCheatProps {
-  maxViolations?: number;
   sessionId: string;
-  onViolation?: (v: Violation, count: number) => void;
-  onAutoSubmit?: () => void;
+  /** Pengawasan berjalan hanya saat true (soal sudah dimuat dan ini satu-satunya tab). */
+  aktif: boolean;
+  maxViolations: number;
+  /** Hitungan dari server saat halaman dimuat. */
+  jumlahAwal: number;
+  /** Simpan jawaban terakhir sebelum pelanggaran yang menghentikan ujian dikirim. */
+  sebelumDihentikan: () => Promise<unknown>;
+  /** Ujian berakhir karena pelanggaran. diServer = server sudah menutup sesinya. */
+  onDihentikan: (diServer: boolean) => void;
 }
 
-export function useAntiCheat({
-  maxViolations = 3,
-  sessionId,
-  onViolation,
-  onAutoSubmit
-}: UseAntiCheatProps) {
-  const [violations, setViolations] = useState<Violation[]>([]);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+const buatId = () => crypto.randomUUID?.()
+  ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
+    (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
+
+export function useAntiCheat(props: UseAntiCheatProps) {
+  const { sessionId, aktif, maxViolations, jumlahAwal } = props;
+  const [violationCount, setViolationCount] = useState(jumlahAwal);
+  const [isFullscreen, setIsFullscreen] = useState(() => layarPenuhDidukung && sedangLayarPenuh());
+  const [gagalPenuh, setGagalPenuh] = useState(false);
   const [isWarningVisible, setIsWarningVisible] = useState(false);
   const [latestViolation, setLatestViolation] = useState<Violation | null>(null);
 
-  // Use refs to avoid stale state in event listeners
-  const countRef = useRef(0);
-  const isAutoSubmittingRef = useRef(false);
-  // Dedup per-tipe: setiap jenis pelanggaran punya cooldown sendiri.
-  const lastViolationTimeRef = useRef<Record<string, number>>({});
+  // Ref supaya pemasang event tidak dibongkar pasang setiap render (timer ujian merender
+  // tiap detik, dan bongkar pasang membatalkan pemeriksaan yang sedang menunggu).
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const jumlahRef = useRef(0);
+  const berhentiRef = useRef(false);
+  const terakhirRef = useRef<Record<string, number>>({});
+  const mengirimRef = useRef(new Set<string>());
+  const sudahMasukRef = useRef(false);
 
-  // Bunyikan alarm menggunakan Web Audio API
-  const playAlarm = useCallback(() => {
-    try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContextClass) {
-        console.warn('[ANTI-CHEAT] AudioContext tidak didukung di browser ini');
-        return;
-      }
+  const setJumlah = useCallback((n: number) => {
+    jumlahRef.current = Math.max(jumlahRef.current, n);
+    setViolationCount(jumlahRef.current);
+  }, []);
+  useEffect(() => { setJumlah(jumlahAwal); }, [jumlahAwal, setJumlah]);
 
-      const ctx = new AudioContextClass();
-
-      // Resume AudioContext jika di-suspend oleh browser (autoplay policy)
-      if (ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          console.log('[ANTI-CHEAT] AudioContext di-resume');
-        }).catch(err => {
-          console.error('[ANTI-CHEAT] Gagal resume AudioContext:', err);
-        });
-      }
-
-      const playTone = (freq: number, startTime: number, duration: number) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + startTime);
-
-        gain.gain.setValueAtTime(0, ctx.currentTime + startTime);
-        gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + startTime + 0.05); // Volume lebih keras: 0.1 → 0.3
-        gain.gain.setValueAtTime(0.3, ctx.currentTime + startTime + duration - 0.05);
-        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + startTime + duration);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + startTime);
-        osc.stop(ctx.currentTime + startTime + duration);
-      };
-
-      // Pola alarm: 880Hz -> 660Hz -> 880Hz dengan total waktu 0.45 detik
-      playTone(880, 0, 0.15);
-      playTone(660, 0.15, 0.15);
-      playTone(880, 0.3, 0.15);
-
-      console.log('[ANTI-CHEAT] Alarm dibunyikan');
-
-    } catch (e) {
-      console.error('[ANTI-CHEAT] Web Audio API gagal:', e);
-    }
+  /** Matikan pengawasan. Dipanggil saat ujian selesai, sebelum keluar layar penuh. */
+  const berhenti = useCallback(() => {
+    berhentiRef.current = true;
+    hentikanAlarm();
   }, []);
 
-  const triggerViolation = useCallback(async (type: ViolationType, message: string) => {
-    if (isAutoSubmittingRef.current) return;
+  const akhiri = useCallback((diServer: boolean) => {
+    if (berhentiRef.current) return;
+    berhenti();
+    propsRef.current.onDihentikan(diServer);
+  }, [berhenti]);
 
-    // Dedup per-tipe: abaikan jika tipe yang sama baru saja tercatat
+  // ── Antrian kirim ───────────────────────────────────────────────
+  // Ditulis ke localStorage sebelum dikirim, karena ponsel membekukan jaringan saat
+  // aplikasi lain dibuka. Id tetap membuat kiriman ulang tidak dihitung dua kali.
+  const kunciAntrian = `vq_${sessionId}`;
+  const bacaAntrian = useCallback((): ItemAntrian[] => {
+    try {
+      const isi = JSON.parse(localStorage.getItem(kunciAntrian) || '[]');
+      return Array.isArray(isi) ? isi.filter(x => x?.id && x?.tipe) : [];
+    } catch { return []; }
+  }, [kunciAntrian]);
+  const tulisAntrian = useCallback((isi: ItemAntrian[]) => {
+    try {
+      if (isi.length) localStorage.setItem(kunciAntrian, JSON.stringify(isi));
+      else localStorage.removeItem(kunciAntrian);
+    } catch { /* penyimpanan penuh: kiriman langsung tetap berjalan */ }
+  }, [kunciAntrian]);
+
+  const kirim = useCallback(async (item: ItemAntrian): Promise<boolean> => {
+    if (mengirimRef.current.has(item.id)) return true;
+    mengirimRef.current.add(item.id);
+    try {
+      const res = await api.post(`/api/siswa/sesi/${sessionId}/violation`, item);
+      tulisAntrian(bacaAntrian().filter(x => x.id !== item.id));
+      if (typeof res?.jumlah === 'number') setJumlah(res.jumlah);
+      if (res?.berakhir) akhiri(true);
+      return true;
+    } catch (err: any) {
+      // 400/404: sesi direset atau isi tidak sah, mengulang tidak ada gunanya.
+      if (err?.status === 400 || err?.status === 404) {
+        tulisAntrian(bacaAntrian().filter(x => x.id !== item.id));
+      }
+      return false;
+    } finally {
+      mengirimRef.current.delete(item.id);
+    }
+  }, [sessionId, bacaAntrian, tulisAntrian, setJumlah, akhiri]);
+
+  const kirimUlang = useCallback(async () => {
+    for (const item of bacaAntrian()) await kirim(item);
+  }, [bacaAntrian, kirim]);
+
+  const triggerViolation = useCallback(async (type: ViolationType, message: string): Promise<boolean> => {
+    if (berhentiRef.current || !propsRef.current.aktif) return false;
+
+    const kelompok = KELOMPOK[type] ?? type;
     const now = Date.now();
-    if (now - (lastViolationTimeRef.current[type] ?? 0) < VIOLATION_COOLDOWN[type]) return;
-    lastViolationTimeRef.current[type] = now;
+    if (now - (terakhirRef.current[kelompok] ?? -Infinity) < JEDA_MS[type]) return false;
+    terakhirRef.current[kelompok] = now;
 
-    const v: Violation = {
-      type,
-      message,
-      timestamp: new Date()
+    const item: ItemAntrian = { id: buatId(), tipe: type, pesan: message };
+    tulisAntrian([...bacaAntrian(), item]);
+
+    if (type !== 'MASUK_ULANG') {
+      setLatestViolation({ type, message, timestamp: new Date() });
+      setIsWarningVisible(true);
+      bunyikanAlarm();
+    }
+
+    const dihitung = !hanyaDicatat(type);
+    if (dihitung) setJumlah(jumlahRef.current + 1);
+    const terakhir = dihitung && jumlahRef.current >= propsRef.current.maxViolations;
+    if (terakhir) {
+      // Server menutup sesi begitu pelanggaran ini diterima, jadi jawaban harus masuk lebih dulu.
+      await Promise.race([
+        propsRef.current.sebelumDihentikan().catch(() => {}),
+        new Promise(r => setTimeout(r, 4000)),
+      ]);
+    }
+    const terkirim = await kirim(item);
+    if (terakhir && !terkirim) akhiri(false);
+    return true;
+  }, [bacaAntrian, tulisAntrian, setJumlah, kirim, akhiri]);
+
+  // ── Deteksi keluar dari ujian dan pintasan ──────────────────────
+  useEffect(() => {
+    if (!aktif) return;
+    const komputer = window.matchMedia('(pointer: fine)').matches;
+    let timerTab = 0;
+    let timerFokus = 0;
+    let hiddenAt = 0;
+    let sudahDicatat = false;
+
+    const pergi = (type: ViolationType, message: string) => {
+      if (berhentiRef.current) return;
+      triggerViolation(type, message);
+      ulangiAlarm();
+    };
+    const cekKembali = () => {
+      const diUjian = !document.hidden && (!komputer || document.hasFocus())
+        && (!layarPenuhDidukung || sedangLayarPenuh());
+      if (diUjian) hentikanAlarm();
     };
 
-    countRef.current += 1;
-    const currentCount = countRef.current;
-
-    console.log(`[ANTI-CHEAT] Pelanggaran #${currentCount}:`, type, message);
-
-    setViolations(prev => [...prev, v]);
-    setLatestViolation(v);
-    setIsWarningVisible(true);
-
-    playAlarm();
-
-    if (onViolation) {
-      onViolation(v, currentCount);
-    }
-
-    // Kirim ke server — simpan ke antrian localStorage SEBELUM POST.
-    // iOS Safari membekukan network request saat page ada di background
-    // (app switcher / lock screen), sehingga POST bisa gagal diam-diam.
-    // Antrian akan di-flush saat page kembali fokus via handleWindowFocus.
-    if (sessionId) {
-      const queueKey = `vq_${sessionId}`;
-      const queue: Array<{ tipe: string; pesan: string }> = JSON.parse(localStorage.getItem(queueKey) || '[]');
-      queue.push({ tipe: type, pesan: message });
-      localStorage.setItem(queueKey, JSON.stringify(queue));
-
-      try {
-        console.log(`[ANTI-CHEAT] Mengirim ke server... sessionId=${sessionId}`);
-        const response = await api.post(`/api/siswa/sesi/${sessionId}/violation`, { tipe: type, pesan: message });
-        console.log('[ANTI-CHEAT] Berhasil tercatat di server:', response);
-        // POST berhasil → hapus dari antrian
-        const updated: typeof queue = JSON.parse(localStorage.getItem(queueKey) || '[]');
-        const idx = updated.findIndex(x => x.tipe === type && x.pesan === message);
-        if (idx !== -1) updated.splice(idx, 1);
-        if (updated.length === 0) localStorage.removeItem(queueKey);
-        else localStorage.setItem(queueKey, JSON.stringify(updated));
-      } catch (error) {
-        console.error('[ANTI-CHEAT] POST gagal, pelanggaran masuk antrian untuk dikirim ulang saat fokus kembali:', error);
-      }
-    } else {
-      console.error('[ANTI-CHEAT] sessionId kosong, tidak bisa mencatat ke server!');
-    }
-
-    if (currentCount >= maxViolations) {
-      isAutoSubmittingRef.current = true;
-      console.log('[ANTI-CHEAT] Batas pelanggaran tercapai, auto-submit dalam 2 detik...');
-      setTimeout(() => {
-        if (onAutoSubmit) onAutoSubmit();
-      }, 2000);
-    }
-  }, [sessionId, maxViolations, onViolation, onAutoSubmit, playAlarm]);
-
-  // Kirim ulang pelanggaran yang gagal tersimpan saat page background.
-  // Dipanggil saat page kembali fokus dan saat hook pertama kali mount.
-  const flushViolationQueue = useCallback(async () => {
-    if (!sessionId) return;
-    const queueKey = `vq_${sessionId}`;
-    const raw = localStorage.getItem(queueKey);
-    if (!raw) return;
-    const queue: Array<{ tipe: string; pesan: string }> = JSON.parse(raw);
-    if (!queue.length) return;
-
-    console.log(`[ANTI-CHEAT] Flush ${queue.length} pelanggaran dari antrian lokal...`);
-    const remaining: typeof queue = [];
-    for (const item of queue) {
-      try {
-        await api.post(`/api/siswa/sesi/${sessionId}/violation`, item);
-      } catch {
-        remaining.push(item);
-      }
-    }
-    if (remaining.length === 0) {
-      localStorage.removeItem(queueKey);
-      console.log('[ANTI-CHEAT] Semua pelanggaran berhasil dikirim ulang.');
-    } else {
-      localStorage.setItem(queueKey, JSON.stringify(remaining));
-      console.log(`[ANTI-CHEAT] ${remaining.length} pelanggaran masih gagal.`);
-    }
-  }, [sessionId]);
-
-  useEffect(() => {
-    // Debounce timer refs — batalkan jika fokus/tab kembali dalam grace period.
-    // Mencegah false positive dari notifikasi OS, pop-up Meet, dialog izin
-    // kamera/mikrofon yang mencuri fokus sesaat lalu kembali sendiri.
-    const tabSwitchTimer = { id: 0 };
-    const blurTimer = { id: 0 };
-    // Catat kapan page mulai hidden — untuk tangkap kasus kembali cepat
-    // sebelum timer 150ms habis (khas iOS: buka app switcher lalu langsung balik)
-    let hiddenAt = 0;
-
-    const handleVisibilityChange = () => {
-      console.log('[ANTI-CHEAT] Visibility changed:', document.hidden ? 'HIDDEN' : 'VISIBLE');
+    const PESAN_TAB = 'Terdeteksi berpindah tab atau membuka aplikasi lain.';
+    const onVisibility = () => {
+      clearTimeout(timerTab);
       if (document.hidden) {
         hiddenAt = Date.now();
-        clearTimeout(tabSwitchTimer.id);
-        tabSwitchTimer.id = window.setTimeout(() => {
-          if (document.hidden) {
-            console.log('[ANTI-CHEAT] Tab masih hidden setelah 150ms, trigger violation!');
-            triggerViolation('TAB_SWITCH', 'Terdeteksi berpindah tab atau membuka aplikasi lain.');
-          }
+        sudahDicatat = false;
+        // Jeda 150 ms: abaikan kedipan sistem.
+        timerTab = window.setTimeout(() => {
+          if (!document.hidden) return;
+          sudahDicatat = true;
+          pergi('TAB_SWITCH', PESAN_TAB);
         }, 150);
       } else {
-        clearTimeout(tabSwitchTimer.id);
-        const dur = hiddenAt > 0 ? Date.now() - hiddenAt : 0;
-        console.log(`[ANTI-CHEAT] Tab kembali visible, durasi hidden: ${dur}ms`);
-        // Tangkap kembali cepat (100–149ms): buka app switcher iOS sebentar
-        // lalu kembali. Threshold 100ms aman dari noise sistem (< 50ms).
-        if (dur >= 100) {
-          triggerViolation('TAB_SWITCH', 'Terdeteksi berpindah tab atau membuka aplikasi lain.');
+        // iPhone membekukan timer di latar belakang, jadi dicatat saat siswa kembali.
+        if (!sudahDicatat && hiddenAt && Date.now() - hiddenAt >= 100) {
+          triggerViolation('TAB_SWITCH', PESAN_TAB);
         }
         hiddenAt = 0;
+        cekKembali();
       }
     };
 
-    const handleFullscreenChange = () => {
-      const isFull = !!document.fullscreenElement || !!(document as any).webkitFullscreenElement;
-      setIsFullscreen(isFull);
-      if (!isFull) {
-        triggerViolation('FULLSCREEN_EXIT', 'Terdeteksi keluar dari mode layar penuh.');
-      }
+    const onFullscreen = () => {
+      const penuh = sedangLayarPenuh();
+      setIsFullscreen(penuh);
+      if (penuh) cekKembali();
+      else pergi('FULLSCREEN_EXIT', 'Terdeteksi keluar dari mode layar penuh.');
     };
 
-    const handleWindowBlur = () => {
-      clearTimeout(blurTimer.id);
-      // Cek document.hidden setelah 150ms — ini yang membedakan:
-      //   - Tap address bar / notif center peek → blur tapi hidden tetap false → aman
-      //   - Buka app lain / lock screen → blur DAN hidden jadi true → pelanggaran
-      // Berlaku di semua device: Android (fullscreen maupun tidak) dan iOS.
-      blurTimer.id = window.setTimeout(() => {
-        if (document.hidden) {
-          triggerViolation('WINDOW_BLUR', 'Aplikasi kehilangan fokus. Dilarang membuka aplikasi lain.');
+    const onBlur = () => {
+      clearTimeout(timerFokus);
+      // Komputer: jendela lain di atas ujian tidak menyembunyikan tab, jadi fokus yang diperiksa.
+      // Ponsel tidak diperiksa karena bilah notifikasi dan papan ketik juga mengambil fokus.
+      if (!komputer) return;
+      timerFokus = window.setTimeout(() => {
+        if (!document.hasFocus()) {
+          pergi('WINDOW_BLUR', 'Terdeteksi membuka jendela atau aplikasi lain.');
         }
-      }, 150);
+      }, 1000);
+    };
+    const onFocus = () => {
+      clearTimeout(timerFokus);
+      cekKembali();
+      kirimUlang();
     };
 
-    const handleWindowFocus = () => {
-      clearTimeout(blurTimer.id);
-      // Kirim ulang pelanggaran yang gagal saat page background (iOS network freeze)
-      flushViolationQueue();
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toUpperCase();
-      const ctrl = e.ctrlKey;
-      const meta = e.metaKey;
-      const shift = e.shiftKey;
-      const ctrlOrMeta = ctrl || meta;
+      const { ctrlKey: ctrl, metaKey: meta, shiftKey: shift, altKey: alt } = e;
+      const cmd = ctrl || meta;
 
-      // ── DevTools ──────────────────────────────────────────
-      const isF12 = e.key === 'F12';
-      const isDevTools = ctrl && shift && ['I', 'J', 'C'].includes(key);
-      const isViewSource = ctrl && key === 'U';
-      if (isF12 || isDevTools || isViewSource) {
+      if (e.key === 'F12' || (ctrl && shift && ['I', 'J', 'C'].includes(key))
+        || (meta && alt && ['KeyI', 'KeyJ', 'KeyC'].includes(e.code)) || (cmd && key === 'U')) {
         e.preventDefault();
         triggerViolation('DEVTOOLS', 'Mencoba membuka alat pengembang (Developer Tools).');
         return;
       }
 
-      // ── Screenshot & screen-capture shortcuts ────────────
-      // PrintScreen (Windows/Linux)
-      const isPrintScreen = e.key === 'PrintScreen';
-      // Ctrl+P / Cmd+P (cetak ke PDF)
-      const isPrint = ctrlOrMeta && key === 'P';
-      // Ctrl+S / Cmd+S (simpan halaman)
-      const isSave = ctrlOrMeta && key === 'S';
-      // Ctrl+Shift+S / Cmd+Shift+S (simpan sebagai / beberapa snipping tool)
-      const isShiftSave = ctrlOrMeta && shift && key === 'S';
-      // Mac: Cmd+Shift+3 / 4 / 5 (screenshot)
-      const isMacScreenshot = meta && shift && ['3', '4', '5'].includes(e.key);
-      // Ctrl+Shift+P (beberapa launcher AI)
-      const isCtrlShiftP = ctrl && shift && key === 'P';
-
-      if (isPrintScreen || isPrint || isSave || isShiftSave || isMacScreenshot || isCtrlShiftP) {
+      if (e.key === 'PrintScreen' || (cmd && ['P', 'S'].includes(key))
+        || (meta && shift && ['Digit3', 'Digit4', 'Digit5'].includes(e.code))) {
         e.preventDefault();
         triggerViolation('SCREENSHOT_ATTEMPT', 'Terdeteksi percobaan tangkap layar atau menyimpan halaman ujian.');
         return;
       }
 
-      // ── Blokir diam-diam (tanpa violation — terlalu banyak false positive) ──
-      // Ctrl+A (select all), Ctrl+C (copy), Ctrl+X (cut), Ctrl+V (paste ke field text)
-      // Ekstensi AI umumnya menyalin teks terseleksi sebelum mengirim ke server.
-      if (ctrlOrMeta && ['A', 'C', 'X'].includes(key)) {
+      // Pintasan untuk keluar atau membuka tab lain: diblokir, berbunyi, dan dicatat.
+      if ((cmd && ['T', 'N', 'W', 'TAB', 'L'].includes(key))
+        || (alt && ['TAB', 'F4', 'ARROWLEFT', 'ARROWRIGHT'].includes(key)) || e.key === 'F11') {
         e.preventDefault();
+        triggerViolation('PINTASAN_DIBLOKIR', `Pintasan ${[ctrl && 'Ctrl', meta && 'Cmd', alt && 'Alt', shift && 'Shift', e.key].filter(Boolean).join('+')} diblokir selama ujian.`);
+        return;
       }
+
+      // Diblokir tanpa catatan: muat ulang, pilih semua, salin, potong.
+      if (e.key === 'F5' || (cmd && ['R', 'A', 'C', 'X'].includes(key))) e.preventDefault();
     };
 
-    const handleCopy = (e: ClipboardEvent) => { e.preventDefault(); };
-    const handleCut  = (e: ClipboardEvent) => { e.preventDefault(); };
-    const handleSelectStart = (e: Event) => { e.preventDefault(); };
+    const cegah = (e: Event) => e.preventDefault();
 
-    const handleContextMenu = (e: MouseEvent) => {
-      e.preventDefault();
+    // Tombol kembali: tetap di halaman ujian.
+    const tahanRiwayat = () => window.history.pushState(window.history.state, '', window.location.href);
+    if (!sudahMasukRef.current) tahanRiwayat();
+    const onPopState = () => {
+      if (berhentiRef.current) return;
+      tahanRiwayat();
+      triggerViolation('PINTASAN_DIBLOKIR', 'Tombol kembali diblokir selama ujian.');
     };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { if (!berhentiRef.current) e.preventDefault(); };
 
-    console.log('[ANTI-CHEAT] Memasang event listeners... sessionId:', sessionId);
-
-    // TAB_SWITCH detection (visibilitychange) — AKTIF di semua platform
-    // termasuk iOS. Fire saat siswa switch app / lock screen.
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    console.log('[ANTI-CHEAT] ✓ visibilitychange listener terpasang');
-
-    // Fullscreen detection — hanya di device yang support Fullscreen API
-    if (isFullscreenSupported) {
-      document.addEventListener('fullscreenchange', handleFullscreenChange);
-      document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-      console.log('[ANTI-CHEAT] ✓ fullscreen listeners terpasang');
-    } else {
-      console.log('[ANTI-CHEAT] ⊗ Fullscreen API tidak didukung (iOS)');
+    document.addEventListener('visibilitychange', onVisibility);
+    if (layarPenuhDidukung) {
+      document.addEventListener('fullscreenchange', onFullscreen);
+      document.addEventListener('webkitfullscreenchange', onFullscreen);
+      setIsFullscreen(sedangLayarPenuh());
     }
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', kirimUlang);
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('keydown', onKeyDown);
+    ['contextmenu', 'copy', 'cut', 'selectstart'].forEach(n => document.addEventListener(n, cegah));
 
-    // Blur/focus detection — AKTIF di semua device termasuk iOS.
-    // handleWindowBlur kini pakai cek document.hidden bukan !isFull,
-    // sehingga aman dari false positive address bar / notif center di HP.
-    window.addEventListener('blur', handleWindowBlur);
-    window.addEventListener('focus', handleWindowFocus);
-    console.log('[ANTI-CHEAT] ✓ blur/focus listeners terpasang (semua device)');
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('contextmenu', handleContextMenu);
-    document.addEventListener('copy', handleCopy);
-    document.addEventListener('cut', handleCut);
-    document.addEventListener('selectstart', handleSelectStart);
-    console.log('[ANTI-CHEAT] ✓ keyboard, contextmenu, copy/cut/select listeners terpasang');
-
-    // Initial state — di non-iOS baca dari DOM. Di iOS biarkan false
-    // sampai siswa tap "Mulai Ujian" yg call requestFullscreen() (yg
-    // langsung bypass set true).
-    if (isFullscreenSupported) {
-      setIsFullscreen(!!document.fullscreenElement || !!(document as any).webkitFullscreenElement);
+    // Halaman ditutup lalu dibuka lagi di tengah ujian: guru perlu tahu.
+    if (!sudahMasukRef.current) {
+      sudahMasukRef.current = true;
+      const kunci = `exam_masuk_${sessionId}`;
+      if (localStorage.getItem(kunci)) {
+        triggerViolation('MASUK_ULANG', 'Halaman ujian ditutup atau dimuat ulang, lalu dibuka lagi.');
+      } else {
+        try { localStorage.setItem(kunci, '1'); } catch { /* abaikan */ }
+      }
     }
-
-    // Flush antrian saat pertama mount — tangani sisa dari reload/navigasi sebelumnya
-    flushViolationQueue();
+    kirimUlang();
 
     return () => {
-      clearTimeout(tabSwitchTimer.id);
-      clearTimeout(blurTimer.id);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (isFullscreenSupported) {
-        document.removeEventListener('fullscreenchange', handleFullscreenChange);
-        document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-      }
-      window.removeEventListener('blur', handleWindowBlur);
-      window.removeEventListener('focus', handleWindowFocus);
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('copy', handleCopy);
-      document.removeEventListener('cut', handleCut);
-      document.removeEventListener('selectstart', handleSelectStart);
+      clearTimeout(timerTab);
+      clearTimeout(timerFokus);
+      hentikanAlarm();
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('fullscreenchange', onFullscreen);
+      document.removeEventListener('webkitfullscreenchange', onFullscreen);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', kirimUlang);
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('keydown', onKeyDown);
+      ['contextmenu', 'copy', 'cut', 'selectstart'].forEach(n => document.removeEventListener(n, cegah));
     };
-  }, [triggerViolation, flushViolationQueue]);
+  }, [aktif, sessionId, triggerViolation, kirimUlang]);
 
-  const requestFullscreen = async () => {
-    console.log('[ANTI-CHEAT] requestFullscreen dipanggil');
-
-    // Init AudioContext saat user interaction untuk bypass autoplay policy
-    try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioContextClass) {
-        const ctx = new AudioContextClass();
-        if (ctx.state === 'suspended') {
-          await ctx.resume();
-        }
-        console.log('[ANTI-CHEAT] AudioContext diinit saat user click, state:', ctx.state);
-        // Play silent tone untuk "unlock" audio
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        gain.gain.value = 0.001; // Hampir silent
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime);
-        osc.stop(ctx.currentTime + 0.01);
-      }
-    } catch (e) {
-      console.warn('[ANTI-CHEAT] Gagal init AudioContext:', e);
-    }
-
-    // iOS / browser tanpa Fullscreen API: bypass dgn set state langsung.
-    // Siswa lanjut masuk ujian. Anti-cheat tetap aktif via TAB_SWITCH.
-    if (!isFullscreenSupported) {
-      console.log('[ANTI-CHEAT] Fullscreen tidak didukung, set state langsung');
-      setIsFullscreen(true);
-      return;
-    }
-
-    try {
-      const el = document.documentElement as any;
-      if (el.requestFullscreen) {
-        await el.requestFullscreen();
-      } else if (el.webkitRequestFullscreen) {
-        await el.webkitRequestFullscreen();
-      } else if (el.msRequestFullscreen) {
-        await el.msRequestFullscreen();
-      }
-      console.log('[ANTI-CHEAT] Berhasil masuk fullscreen');
-    } catch (e) {
-      console.error('[ANTI-CHEAT] Gagal masuk layar penuh:', e);
-    }
-  };
-
-  // Deteksi DevTools yang sudah terbuka (via perbedaan ukuran window vs viewport).
-  // Mendeteksi: Chrome DevTools docked, browser inspector, ekstensi AI yang pakai panel.
-  // Threshold 200px aman dari perbedaan normal (scrollbar, taskbar, notch).
+  // ── DevTools atau panel samping yang menempel di jendela ────────
+  // Dalam layar penuh, jendela dan halaman berukuran sama; zoom mengubah lebar dan tinggi
+  // dengan rasio yang sama. Rasio yang berbeda berarti ada panel. Ponsel dilewati karena
+  // papan ketik juga mengubah tinggi halaman.
   useEffect(() => {
-    const checkDevToolsSize = () => {
-      if (isAutoSubmittingRef.current) return;
-      const widthDiff  = window.outerWidth  - window.innerWidth;
-      const heightDiff = window.outerHeight - window.innerHeight;
-      if (widthDiff > 200 || heightDiff > 200) {
-        triggerViolation('DEVTOOLS', 'Terdeteksi Developer Tools atau panel AI terbuka di browser.');
+    if (!aktif || !window.matchMedia('(pointer: fine)').matches) return;
+    const id = setInterval(() => {
+      if (document.hidden || !sedangLayarPenuh()) return;
+      const rasio = (window.outerWidth / window.innerWidth) / (window.outerHeight / window.innerHeight);
+      if (Math.abs(rasio - 1) > 0.15) {
+        triggerViolation('DEVTOOLS', 'Terdeteksi Developer Tools atau panel samping terbuka di browser.');
       }
-    };
-    const id = setInterval(checkDevToolsSize, 2000);
+    }, 2000);
     return () => clearInterval(id);
-  }, [triggerViolation]);
+  }, [aktif, triggerViolation]);
 
-  // ── Deteksi ekstensi AI via MutationObserver + periodic scan ────────────────
-  // Ekstensi populer (Monica, Sider, Merlin, Copilot, dll) meng-inject element
-  // ke document.body. MutationObserver menangkap penambahan itu secara real-time;
-  // periodic scan menangkap ekstensi yang sudah ada saat halaman pertama kali load.
-  // Hanya watch childList di body (bukan subtree) agar tidak berat — ekstensi
-  // hampir selalu inject langsung ke body, bukan ke dalam React component tree.
+  // ── Ekstensi AI yang menyisipkan elemen ke halaman ──────────────
   useEffect(() => {
-    if (isAutoSubmittingRef.current) return;
-
+    if (!aktif) return;
     const checkElement = (el: Element) => {
-      if (isAutoSubmittingRef.current) return;
       const id  = el.id ?? '';
       const cls = typeof el.className === 'string' ? el.className : '';
-      const isKnownExt = AI_EXT_SELECTORS.some(sel => { try { return el.matches(sel); } catch { return false; } });
+      const isKnownExt = AI_EXT_SELECTORS.some(sel => el.matches(sel));
       const isExtId    = AI_EXT_ID_RE.test(id) || AI_EXT_ID_RE.test(cls);
-      const isExtAttr  = el.hasAttribute('data-extension-id') || el.hasAttribute('crx-extension-id');
-      // Cross-origin iframe yang bukan milik halaman ini sering dipakai ekstensi AI
-      const isExtFrame = el.tagName === 'IFRAME' &&
-        !!(el as HTMLIFrameElement).src &&
-        !(el as HTMLIFrameElement).src.startsWith(window.location.origin) &&
-        !(el as HTMLIFrameElement).src.startsWith('about:');
+      const isExtAttr  = el.hasAttribute('crx-extension-id');
+      const src = el.tagName === 'IFRAME' ? (el as HTMLIFrameElement).src : '';
+      const isExtFrame = !!src && !src.startsWith(window.location.origin) && !src.startsWith('about:');
       if (isKnownExt || isExtId || isExtAttr || isExtFrame) {
         triggerViolation('AI_EXTENSION',
-          `Terdeteksi ekstensi AI aktif di browser (${id || cls.slice(0, 40) || el.tagName}). Nonaktifkan semua ekstensi sebelum ujian.`
-        );
+          `Terdeteksi ekstensi AI aktif di browser (${id || cls.slice(0, 40) || el.tagName}). Nonaktifkan semua ekstensi.`);
       }
     };
-
     const scanAll = () => {
-      if (isAutoSubmittingRef.current) return;
-      document.body.children && Array.from(document.body.children).forEach(checkElement);
-      // Cek selektor yang mungkin tersembunyi lebih dalam
-      AI_EXT_SELECTORS.forEach(sel => {
-        const found = document.querySelector(sel);
-        if (found) {
-          triggerViolation('AI_EXTENSION',
-            'Terdeteksi ekstensi AI aktif di browser. Nonaktifkan semua ekstensi sebelum mengerjakan ujian.'
-          );
-        }
-      });
+      Array.from(document.body.children).forEach(checkElement);
+      document.querySelectorAll(AI_EXT_SELECTORS.join(',')).forEach(checkElement);
     };
-
     const observer = new MutationObserver(mutations => {
-      if (isAutoSubmittingRef.current) return;
       mutations.forEach(m => m.addedNodes.forEach(n => { if (n instanceof Element) checkElement(n); }));
     });
-
-    // Hanya watch direct children body — lebih ringan dari subtree
     observer.observe(document.body, { childList: true });
-    scanAll(); // cek kondisi awal saat hook mount
-
+    scanAll();
     const scanId = setInterval(scanAll, 5000);
     return () => { observer.disconnect(); clearInterval(scanId); };
-  }, [triggerViolation]);
+  }, [aktif, triggerViolation]);
 
-  // Dipanggil TakeExam saat event.isTrusted === false — input dari ekstensi/script luar
-  const reportUntrustedInput = useCallback((context: string) => {
-    triggerViolation(
-      'AI_EXTENSION',
-      `Terdeteksi input otomatis dari ekstensi atau skrip AI (${context}). Dilarang menggunakan alat bantu AI selama ujian.`
-    );
-  }, [triggerViolation]);
-
-  // Dipanggil langsung oleh TakeExam saat paste terdeteksi di textarea jawaban.
-  const reportPaste = useCallback(() => {
-    triggerViolation(
-      'PASTE_DETECTED',
-      'Terdeteksi tempel (paste) teks ke kolom jawaban. Dilarang menyalin jawaban dari AI atau sumber lain.'
-    );
-  }, [triggerViolation]);
-
-  const dismissWarning = () => {
-    setIsWarningVisible(false);
+  /** Dipanggil dari tombol di layar gerbang. iPhone langsung lanjut tanpa layar penuh. */
+  const requestFullscreen = async () => {
+    siapkanAlarm();
+    if (!layarPenuhDidukung) { setIsFullscreen(true); return; }
+    setGagalPenuh(!(await masukLayarPenuh()));
+    setIsFullscreen(sedangLayarPenuh());
   };
 
+  // Input yang bukan dari jari atau papan ketik siswa (event.isTrusted === false).
+  const reportUntrustedInput = useCallback((context: string) => {
+    triggerViolation('AI_EXTENSION',
+      `Terdeteksi input otomatis dari ekstensi atau skrip (${context}). Dilarang memakai alat bantu AI selama ujian.`);
+  }, [triggerViolation]);
+
+  const reportPaste = useCallback(() => {
+    triggerViolation('PASTE_DETECTED',
+      'Terdeteksi menempel teks ke kolom jawaban. Dilarang menyalin jawaban dari sumber lain.');
+  }, [triggerViolation]);
+
   return {
-    violations,
-    violationCount: countRef.current,
+    violationCount,
     isFullscreen,
-    isFullscreenSupported, // false di iOS — TakeExam render pesan berbeda
+    isFullscreenSupported: layarPenuhDidukung,
+    gagalPenuh,
     isWarningVisible,
     latestViolation,
     requestFullscreen,
-    dismissWarning,
+    dismissWarning: () => setIsWarningVisible(false),
     reportPaste,
     reportUntrustedInput,
-    maxViolations
+    berhenti,
+    maxViolations,
   };
 }

@@ -41,13 +41,21 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 ### 5. Kiosk presensi ✅
 - `src/components/Kiosk.tsx`: kerangka, kotak scan, angka, tabel rekap, dan layar berhasil untuk `PresensiGuruKiosk` dan `PresensiSiswaKiosk`. Kiosk tidak memakai kamera.
 - `useJamServer`: jam server diminta sekali. Sebelumnya permintaan berulang tanpa henti.
-- Akses kiosk siswa diperiksa server, lihat REQ-003 bagian Kode Akses Kiosk Siswa.
+- Kode akses kiosk dan lapor diperiksa server, lihat REQ-003 bagian Kode Akses di Server.
 
-### 6. Halaman siswa
+### 6. Halaman siswa ✅
 - `SiswaDashboard`, `ExamList`, `HasilUjian`, `RiwayatNilai`, `RiwayatNilaiSiswa`.
+- `src/components/Nilai.tsx`: warna nilai di semua halaman siswa (75 ke atas hijau, 60 ke atas kuning, di bawahnya merah).
+- `ExamList`, `RiwayatNilaiSiswa`, dan `HasilUjian` menampilkan pesan gagal dengan tombol "Muat Ulang". Sebelumnya kegagalan memuat di dua halaman pertama terlihat seperti data kosong.
+- Di ponsel, tabel nilai menaruh mata pelajaran di bawah judul ujian.
 
-### 7. Halaman guru
+### 7. Halaman guru ✅
 - `GuruDashboard`, `BuatUjian`, `KelolaSoal`, `DaftarUjian`, `KoreksiUraian`, `RekapNilai`, `NilaiTugas`, `InputAbsensi`, `Students`, `Attendance`.
+- `src/components/PantauPelanggaran.tsx`: panel pelanggaran ujian di dashboard guru dan admin, lihat REQ-002.
+- Di ponsel, baris `DaftarUjian` menjadi susunan ke bawah supaya tombol aksi terlihat.
+- `Students` memakai `GET /api/guru/siswa?kelasId=`. Alamat lama tidak ada di server, jadi daftar siswa selalu kosong. Tombol reset password dihapus karena endpoint-nya tidak pernah ada.
+- Guru hanya bisa melihat, menambah, mengubah, dan menghapus siswa atau kelas yang dia ajar atau walikan. Admin tidak dibatasi.
+- `Attendance` (rute `/dashboard/guru/presensi`, tidak ada di menu) masih memanggil endpoint yang sudah dihapus. Penggantinya `InputAbsensi`.
 
 ### 8. Halaman admin
 - `AdminDashboard`, `ManageUsers`, `PresensiAdmin`, `AdminPotensi`, `AdminNilaiTugas`, `AdminUjianList`, `CmsManage`, `DokumenAgendaAdmin`, `SiteSettings`, `StatsAdmin`, `ActivityLog`.

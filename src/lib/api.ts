@@ -176,6 +176,7 @@ async function requestForm<T = any>(
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headerAkses(url),
       },
       body,
       credentials: 'include',
@@ -191,6 +192,7 @@ async function requestForm<T = any>(
     const text = await res.text();
     let msg = text;
     try { msg = JSON.parse(text)?.error || text; } catch {}
+    periksaAkses(url, res.status, msg);
     throw new ApiError(msg || `Upload gagal (${res.status})`, res.status);
   }
   return res.json();

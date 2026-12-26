@@ -8,6 +8,9 @@ import {
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAntiCheat } from '../../hooks/useAntiCheat';
+import { useSatuTab } from '../../hooks/useSatuTab';
+import { keluarLayarPenuh } from '../../lib/layarUjian';
+import { hanyaDicatat } from '../../lib/pelanggaranUjian';
 import { useExamTimer } from '../../hooks/useExamTimer';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
@@ -85,6 +88,11 @@ export default function TakeExam() {
     return () => clearInterval(id);
   }, []);
 
+  const bersihkanLokal = () => {
+    ['timer', 'ans', 'text', 'flags', 'soal_order', 'opsi_order', 'masuk'].forEach(k => localStorage.removeItem(`exam_${k}_${sessionId}`));
+    localStorage.removeItem(`vq_${sessionId}`);
+  };
+
   useEffect(() => {
     const fetchSession = async () => {
       try {
@@ -93,7 +101,10 @@ export default function TakeExam() {
           navigate(`/dashboard/siswa/hasil/${sessionId}`, { replace: true });
           return;
         }
-        setSessionData(res);
+        // Ubah jam mulai ke jam perangkat supaya sisa waktu ikut jam server.
+        const selisih = res.waktuServer ? new Date(res.waktuServer).getTime() - Date.now() : 0;
+        const mulaiLokal = res.sesi?.mulaiAt ? new Date(res.sesi.mulaiAt).getTime() - selisih : null;
+        setSessionData({ ...res, mulaiLokal: mulaiLokal ? new Date(mulaiLokal).toISOString() : null });
 
         // Seeded Fisher-Yates — deterministik dari sessionId
         const seedStr = String(sessionId || '');
@@ -173,7 +184,7 @@ export default function TakeExam() {
       } catch (err: any) {
         if (err?.status === 404 || /tidak ditemukan|akses ditolak/i.test(err?.message || '')) {
           try {
-            ['ans', 'text', 'flags', 'timer', 'soal_order', 'opsi_order'].forEach(k => localStorage.removeItem(`exam_${k}_${sessionId}`));
+            bersihkanLokal();
           } catch { /* ignore */ }
           toast.info('Sesi ujian Anda di-reset oleh admin/guru. Silakan mulai lagi dari daftar ujian.');
           navigate('/dashboard/siswa/ujian', { replace: true });
@@ -188,17 +199,45 @@ export default function TakeExam() {
     if (sessionId) fetchSession();
   }, [sessionId, navigate]);
 
-  const { violationCount, isFullscreen, isFullscreenSupported, isWarningVisible, latestViolation, requestFullscreen, dismissWarning, reportPaste, reportUntrustedInput, maxViolations } = useAntiCheat({
+  const statusTab = useSatuTab(sessionId ? `ujian-${sessionId}` : '');
+
+  /** Kirim semua jawaban yang tersimpan di perangkat ini. */
+  const kirimSemuaJawaban = async () => {
+    const answers: Record<string, string[]> = JSON.parse(localStorage.getItem(`exam_ans_${sessionId}`) || '{}');
+    const textAnswers: Record<string, string> = JSON.parse(localStorage.getItem(`exam_text_${sessionId}`) || '{}');
+    const ada = Object.values(answers).some(ids => ids?.length > 0) || Object.values(textAnswers).some(t => t?.trim());
+    if (ada) await api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, { answers, textAnswers });
+  };
+
+  const keHasil = async () => {
+    berhenti();
+    bersihkanLokal();
+    await keluarLayarPenuh();
+    navigate(`/dashboard/siswa/hasil/${sessionId}`, { replace: true });
+  };
+
+  const { violationCount, isFullscreen, isFullscreenSupported, gagalPenuh, isWarningVisible, latestViolation, requestFullscreen, dismissWarning, reportPaste, reportUntrustedInput, berhenti, maxViolations } = useAntiCheat({
     sessionId: sessionId || '',
-    maxViolations: 3,
-    onAutoSubmit: () => submitExam('auto_cheat'),
+    aktif: !!sessionData && soalList.length > 0 && statusTab === 'aktif',
+    maxViolations: sessionData?.batasPelanggaran ?? 3,
+    jumlahAwal: sessionData?.jumlahPelanggaran ?? 0,
+    sebelumDihentikan: kirimSemuaJawaban,
+    onDihentikan: async (diServer) => {
+      if (diServer) {
+        toast.error('Ujian dihentikan karena batas pelanggaran tercapai.');
+        await keHasil();
+      } else {
+        submitExam('auto_cheat');
+      }
+    },
   });
 
   const { formattedTime, isWarning, isCritical } = useExamTimer({
     durationSeconds: sessionData ? sessionData.ujian.durasi * 60 : 3600,
-    startedAt: sessionData?.sesi?.mulaiAt ?? null,
+    // Menunggu status tab, supaya waktu yang sudah habis tetap memicu pengumpulan.
+    startedAt: statusTab === 'aktif' ? sessionData?.mulaiLokal ?? null : null,
     examSessionId: sessionId || '',
-    onExpire: () => { if (!isSubmitting) submitExam('timeout'); },
+    onExpire: () => { if (sessionData && statusTab === 'aktif') submitExam('timeout'); },
   });
 
   const saveAnswerToServer = useDebounce(async (soalId: string, opsiIds: string[]) => {
@@ -208,7 +247,11 @@ export default function TakeExam() {
       await api.post(`/api/siswa/sesi/${sessionId}/jawab`, { soalId, opsiIds });
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus(prev => prev === 'saved' ? 'idle' : prev), 2000);
-    } catch { setSaveStatus('error'); }
+    } catch (err: any) {
+      setSaveStatus('error');
+      // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
+      if (err?.status === 409) submitExam('timeout');
+    }
   }, 500);
 
   const saveTextAnswerToServer = useDebounce(async (soalId: string, teks: string) => {
@@ -218,7 +261,11 @@ export default function TakeExam() {
       await api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, { answers: {}, textAnswers: { [soalId]: teks } });
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus(prev => prev === 'saved' ? 'idle' : prev), 2000);
-    } catch { setSaveStatus('error'); }
+    } catch (err: any) {
+      setSaveStatus('error');
+      // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
+      if (err?.status === 409) submitExam('timeout');
+    }
   }, 800);
 
   useEffect(() => {
@@ -265,33 +312,35 @@ export default function TakeExam() {
     });
   };
 
+  const sedangKirimRef = React.useRef(false);
   const submitExam = async (reason: string = 'manual') => {
-    if (!sessionId || isSubmitting) return;
+    if (!sessionId || sedangKirimRef.current) return;
+    sedangKirimRef.current = true;
+    setIsSubmitting(true);
     try {
-      setIsSubmitting(true);
-      try {
-        const stored = localStorage.getItem(`exam_ans_${sessionId}`);
-        const storedText = localStorage.getItem(`exam_text_${sessionId}`);
-        const ansMap: Record<string, string[]> = stored ? JSON.parse(stored) : {};
-        const textMap: Record<string, string> = storedText ? JSON.parse(storedText) : {};
-        const hasOpsi = Object.values(ansMap).some(ids => Array.isArray(ids) && ids.length > 0);
-        const hasTeks = Object.values(textMap).some(t => t.trim().length > 0);
-        if (hasOpsi || hasTeks) {
-          await Promise.race([
-            api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, { answers: ansMap, textAnswers: textMap }),
-            new Promise(resolve => setTimeout(resolve, 5000)),
-          ]);
-        }
-      } catch (flushErr) { console.error('[submit] Flush gagal:', flushErr); }
+      await Promise.race([
+        kirimSemuaJawaban(),
+        new Promise(resolve => setTimeout(resolve, 5000)),
+      ]).catch(err => console.error('[submit] Jawaban terakhir gagal dikirim:', err));
 
-      await api.post(`/api/siswa/sesi/${sessionId}/submit?reason=${reason}`);
-      ['timer', 'ans', 'text', 'flags', 'soal_order', 'opsi_order'].forEach(k => localStorage.removeItem(`exam_${k}_${sessionId}`));
-      if (document.fullscreenElement) await document.exitFullscreen().catch(console.error);
-      navigate(`/dashboard/siswa/hasil/${sessionId}`, { replace: true });
+      try {
+        await api.post(`/api/siswa/sesi/${sessionId}/submit?reason=${reason}`);
+      } catch (err: any) {
+        // 400: server sudah menutup sesi ini lebih dulu, jadi hasilnya sudah ada.
+        if (err?.status !== 400) throw err;
+      }
+      if (reason === 'timeout') toast.info('Waktu ujian habis. Jawaban Anda sudah dikumpulkan.');
+      if (reason === 'auto_cheat') toast.error('Ujian dihentikan karena batas pelanggaran tercapai.');
+      await keHasil();
     } catch (err: any) {
+      sedangKirimRef.current = false;
       if (reason === 'timeout' || reason === 'auto_cheat') {
-        if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-        toast.info('Waktu ujian habis. Jawaban Anda akan dinilai otomatis.');
+        // Jawaban dan catatan pelanggaran tetap di perangkat ini, dikirim saat ujian dibuka lagi.
+        berhenti();
+        await keluarLayarPenuh();
+        toast.error(reason === 'timeout'
+          ? 'Waktu ujian habis, tetapi koneksi terputus. Jawaban yang sudah tersimpan akan dinilai.'
+          : 'Ujian dihentikan karena pelanggaran, tetapi koneksi terputus. Sambungkan internet lalu lapor ke pengawas.');
         navigate('/dashboard/siswa/ujian', { replace: true });
         return;
       }
@@ -309,8 +358,24 @@ export default function TakeExam() {
     return () => ['copy', 'paste', 'cut', 'dragstart', 'drop'].forEach(ev => document.removeEventListener(ev, blockAction));
   }, []);
 
+  // ── Sudah terbuka di tab lain ───────────────────────────
+  if (statusTab === 'ganda') {
+    return (
+      <div className="min-h-screen bg-surface-container-low flex items-center justify-center p-4">
+        <div className="bg-white max-w-md w-full rounded-3xl border border-bone-200 shadow-sm p-8 text-center space-y-4">
+          <div className="w-16 h-16 bg-red-50 text-red-700 rounded-2xl flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-8 h-8" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-on-surface">Ujian Sudah Terbuka di Tab Lain</h2>
+          <p className="text-on-surface-variant">Tutup tab ini, lalu lanjutkan ujian di tab yang pertama.</p>
+          <Button onClick={() => window.location.reload()} className="w-full rounded-xl">Coba Lagi</Button>
+        </div>
+      </div>
+    );
+  }
+
   // ── Loading ─────────────────────────────────────────────
-  if (isLoading) {
+  if (isLoading || statusTab === 'cek') {
     return (
       <div className="min-h-screen bg-surface-container-low flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -387,6 +452,16 @@ export default function TakeExam() {
                 </ul>
               </div>
             </>
+          )}
+          {gagalPenuh && (
+            <p role="alert" className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-red-700">
+              Browser menolak layar penuh. Tekan tombol sekali lagi. Jika tetap gagal, buka lewat Chrome versi terbaru atau hubungi pengawas.
+            </p>
+          )}
+          {violationCount > 0 && (
+            <p role="alert" className="rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white">
+              Pelanggaran {violationCount} dari {maxViolations}. Segera kembali ke ujian.
+            </p>
           )}
           <button
             onClick={requestFullscreen}
@@ -477,9 +552,11 @@ export default function TakeExam() {
           <div className="max-w-5xl mx-auto flex items-start gap-3">
             <ShieldAlert className="w-5 h-5 text-error mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-error text-sm">Pelanggaran {violationCount} / {maxViolations}</p>
+              <p className="font-bold text-error text-sm">
+                {hanyaDicatat(latestViolation.type) ? 'Peringatan' : `Pelanggaran ${violationCount} / ${maxViolations}`}
+              </p>
               <p className="text-sm text-on-surface mt-0.5">{latestViolation.message}</p>
-              <p className="text-xs text-on-surface-variant mt-1">Pelanggaran {maxViolations} kali akan menghentikan ujian dan menggugurkan nilai.</p>
+              <p className="text-xs text-on-surface-variant mt-1">Semua kejadian tercatat dan dilihat guru serta admin. Pelanggaran ke-{maxViolations} menghentikan ujian.</p>
             </div>
             <button onClick={dismissWarning} className="p-1 rounded hover:bg-error/10 text-error shrink-0" aria-label="Tutup peringatan">
               <X className="w-5 h-5" />

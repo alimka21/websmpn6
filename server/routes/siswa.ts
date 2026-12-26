@@ -4,6 +4,9 @@ import { prisma } from '../lib/prisma';
 import { getPaginationParams, buildPaginatedResult } from '../lib/pagination';
 import { requireAuth, requireRole } from '../middleware';
 import { validate, JawabSoalSchema, SaveAnswersSchema } from '../lib/validate';
+import {
+  BATAS_PELANGGARAN, tipeDikenal, hitungPelanggaran, batasWaktu, lewatWaktu,
+} from '../lib/pelanggaranUjian';
 
 const router = Router();
 router.use(requireAuth, requireRole(['SISWA']));
@@ -16,8 +19,15 @@ router.use(requireAuth, requireRole(['SISWA']));
 async function resolveOwnedSesi(req: any, sessionId: string) {
   return prisma.sesiUjian.findFirst({
     where: { id: sessionId, siswa: { userId: req.user.userId } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, mulaiAt: true, ujian: { select: { durasi: true } } },
   });
+}
+
+/** Alasan jawaban ditolak, atau null kalau sesi masih boleh diisi. */
+function alasanTerkunci(sesi: { status: string; mulaiAt: Date | null; ujian: { durasi: number } }): string | null {
+  if (sesi.status === 'SELESAI' || sesi.status === 'AUTO_SUBMIT') return 'Ujian sudah selesai, jawaban tidak dapat diubah';
+  if (lewatWaktu(sesi.mulaiAt, sesi.ujian.durasi)) return 'Waktu ujian sudah habis, jawaban tidak dapat diubah';
+  return null;
 }
 
 router.get('/dashboard', async (req, res, next) => {
@@ -56,7 +66,8 @@ router.get('/dashboard', async (req, res, next) => {
         siswaId: siswa.id,
         status: { in: ['SELESAI', 'AUTO_SUBMIT'] }
       },
-      include: { ujian: true }
+      include: { ujian: true },
+      orderBy: { selesaiAt: 'desc' }
     });
 
     const avg = sesiSelesai.length > 0 
@@ -191,10 +202,24 @@ router.get('/sesi/:sessionId', async (req, res, next) => {
       return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
     }
 
+    // Dibuka lagi setelah waktu habis: tutup sesinya, jangan kirim soal.
+    let status = sesi.status;
+    if (status === 'SEDANG_BERLANGSUNG' && lewatWaktu(sesi.mulaiAt, sesi.ujian.durasi)) {
+      await computeAndSaveSubmit(sesi.id, 'timeout', batasWaktu(sesi.mulaiAt, sesi.ujian.durasi) ?? undefined);
+      status = 'AUTO_SUBMIT';
+    }
+    if (status === 'SELESAI' || status === 'AUTO_SUBMIT') {
+      return res.json({ sesi: { id: sesi.id, status } });
+    }
+
     res.json({
+      // Jam server: sisa waktu di layar siswa tidak ikut jam perangkat yang meleset.
+      waktuServer: new Date(),
+      jumlahPelanggaran: await hitungPelanggaran(sesi.id),
+      batasPelanggaran: BATAS_PELANGGARAN,
       sesi: {
         id: sesi.id,
-        status: sesi.status,
+        status,
         // mulaiAt → frontend timer pakai absolute time (mulaiAt + durasi)
         // bukan countdown lokal. Cegah cache localStorage durasi lama.
         mulaiAt: sesi.mulaiAt,
@@ -229,9 +254,8 @@ router.post('/sesi/:sessionId/jawab-batch', validate(SaveAnswersSchema), async (
     // Verifikasi kepemilikan + sesi masih aktif (tolak setelah submit)
     const sesi = await resolveOwnedSesi(req, sessionId);
     if (!sesi) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
-    if (sesi.status === 'SELESAI' || sesi.status === 'AUTO_SUBMIT') {
-      return res.status(409).json({ error: 'Ujian sudah selesai, jawaban tidak dapat diubah' });
-    }
+    const terkunci = alasanTerkunci(sesi);
+    if (terkunci) return res.status(409).json({ error: terkunci });
 
     const answers = (req.body?.answers ?? {}) as Record<string, string[]>;
     const textAnswers = (req.body?.textAnswers ?? {}) as Record<string, string>;
@@ -278,9 +302,8 @@ router.post('/sesi/:sessionId/jawab', validate(JawabSoalSchema), async (req, res
     // Verifikasi kepemilikan + sesi masih aktif
     const sesi = await resolveOwnedSesi(req, req.params.sessionId);
     if (!sesi) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
-    if (sesi.status === 'SELESAI' || sesi.status === 'AUTO_SUBMIT') {
-      return res.status(409).json({ error: 'Ujian sudah selesai, jawaban tidak dapat diubah' });
-    }
+    const terkunci = alasanTerkunci(sesi);
+    if (terkunci) return res.status(409).json({ error: terkunci });
 
     const { soalId, opsiIds } = req.body;
     if (!opsiIds || opsiIds.length === 0) return res.json({ success: true }); // No answer selected
@@ -378,8 +401,9 @@ async function computeAndSaveSubmit(
     });
   }
 
-  await prisma.sesiUjian.update({
-    where: { id: sesi.id },
+  // Syarat status mencegah dua penyelesaian bersamaan saling menimpa.
+  const tersimpan = await prisma.sesiUjian.updateMany({
+    where: { id: sesi.id, status: { notIn: ['SELESAI', 'AUTO_SUBMIT'] } },
     data: {
       status: finalStatus,
       selesaiAt: overrideSelesaiAt ?? new Date(),
@@ -388,6 +412,7 @@ async function computeAndSaveSubmit(
       submitReason: reason || 'manual',
     },
   });
+  if (tersimpan.count === 0) return { ok: false, error: 'Sesi sudah disubmit' as const };
 
   return { ok: true, nilaiAkhir, poinBenar, totalPoin };
 }
@@ -428,8 +453,14 @@ router.post('/sesi/:sessionId/submit', async (req, res, next) => {
     const owned = await resolveOwnedSesi(req, req.params.sessionId);
     if (!owned) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
 
-    const reason = (req.query.reason as string) || req.body.reason || 'manual';
-    const result = await computeAndSaveSubmit(req.params.sessionId, reason);
+    const diminta = (req.query.reason as string) || req.body?.reason;
+    const terlambat = lewatWaktu(owned.mulaiAt, owned.ujian.durasi);
+    const reason = terlambat ? 'timeout' : ['timeout', 'auto_cheat'].includes(diminta) ? diminta : 'manual';
+    const result = await computeAndSaveSubmit(
+      req.params.sessionId,
+      reason,
+      terlambat ? batasWaktu(owned.mulaiAt, owned.ujian.durasi) ?? undefined : undefined,
+    );
     if (!result.ok) {
       const status = result.error === 'Sesi tidak ditemukan' ? 404 : 400;
       return res.status(status).json({ error: result.error });
@@ -450,21 +481,31 @@ router.post('/sesi/:sessionId/violation', async (req, res, next) => {
     const owned = await resolveOwnedSesi(req, req.params.sessionId);
     if (!owned) return res.status(404).json({ error: 'Sesi tidak ditemukan atau akses ditolak' });
 
-    // Tolak pelanggaran jika sesi sudah selesai — mencegah violation yang
-    // dikirim in-flight saat page navigasi keluar (setelah submit) dari
-    // tersimpan ke DB dan menyebabkan data tidak konsisten.
-    if (owned.status !== 'BERLANGSUNG') {
-      return res.json({ success: true, ignored: true });
+    // Sesi sudah selesai: jangan ubah catatan. Browser diberi tahu supaya keluar dari ujian.
+    if (owned.status !== 'SEDANG_BERLANGSUNG') {
+      return res.json({ success: true, ignored: true, berakhir: owned.status !== 'BELUM_MULAI' });
     }
 
-    const { tipe, pesan } = req.body;
-    await prisma.pelanggaran.create({
-      data: {
-        sesiId: req.params.sessionId,
-        tipe, pesan, timestamp: new Date()
-      }
-    });
-    res.json({ success: true });
+    const { id, tipe, pesan } = req.body ?? {};
+    if (!tipeDikenal(tipe)) return res.status(400).json({ error: 'Jenis pelanggaran tidak dikenal' });
+
+    const data = {
+      sesiId: owned.id,
+      tipe,
+      pesan: String(pesan ?? '').slice(0, 500),
+      timestamp: new Date(),
+    };
+    // Browser memberi id tetap, jadi kiriman ulang saat sinyal buruk tidak dihitung dua kali.
+    if (typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)) {
+      await prisma.pelanggaran.upsert({ where: { id }, create: { id, ...data }, update: {} });
+    } else {
+      await prisma.pelanggaran.create({ data });
+    }
+
+    const jumlah = await hitungPelanggaran(owned.id);
+    const berakhir = jumlah >= BATAS_PELANGGARAN;
+    if (berakhir) await computeAndSaveSubmit(owned.id, 'auto_cheat');
+    res.json({ success: true, jumlah, batas: BATAS_PELANGGARAN, berakhir });
   } catch(error) { next(error); }
 });
 

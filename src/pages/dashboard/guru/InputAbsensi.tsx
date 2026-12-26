@@ -61,7 +61,7 @@ export default function InputAbsensi() {
         setKelasList(list);
         if (list.length === 1) setKelasId(list[0].id);
       })
-      .catch(() => {});
+      .catch(() => toast.error('Gagal memuat daftar kelas. Muat ulang halaman.'));
   }, []);
 
   const loadData = useCallback(async () => {
@@ -125,31 +125,31 @@ export default function InputAbsensi() {
     <div className="space-y-5 max-w-5xl">
 
       {/* ── Filter ── */}
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-5 space-y-4">
-        <h2 className="font-bold text-on-surface flex items-center gap-2">
+      <div className="bg-white rounded-3xl border border-bone-200 p-5 space-y-4">
+        <h1 className="font-display text-xl font-bold text-on-surface flex items-center gap-2">
           <CalendarCheck className="w-5 h-5 text-primary" />
           Input Absensi Siswa
-        </h2>
+        </h1>
 
         <div className="flex flex-wrap gap-4 items-end">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">Tanggal</label>
+            <label className="block text-sm font-medium text-on-surface-variant">Tanggal</label>
             <input
               type="date"
               value={tanggal}
               max={today()}
               onChange={e => { setTanggal(e.target.value); setLoaded(false); }}
-              className="px-3 py-2.5 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface"
+              className="px-3 py-2.5 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-on-surface-variant">Kelas</label>
+            <label className="block text-sm font-medium text-on-surface-variant">Kelas</label>
             <div className="relative">
               <select
                 value={kelasId}
                 onChange={e => { setKelasId(e.target.value); setLoaded(false); }}
-                className="pl-3 pr-8 py-2.5 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none min-w-[160px]"
+                className="pl-3 pr-8 py-2.5 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none min-w-[160px]"
               >
                 <option value="">Pilih kelas</option>
                 {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
@@ -176,14 +176,14 @@ export default function InputAbsensi() {
               { label: 'Tidak Hadir', value: absenCount,       color: 'bg-red-50 text-red-700' },
               { label: 'Belum disimpan', value: dirtyCount,   color: dirtyCount > 0 ? 'bg-yellow-50 text-yellow-700' : 'bg-surface-container text-on-surface-variant' },
             ].map(({ label, value, color }) => (
-              <div key={label} className={`px-4 py-2 rounded-xl text-sm font-semibold ${color} border border-outline-variant/30`}>
+              <div key={label} className={`px-4 py-2 rounded-xl text-sm font-semibold ${color} border border-bone-200`}>
                 {value} {label}
               </div>
             ))}
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/50">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-bone-200">
               <div>
                 <p className="font-bold text-on-surface text-sm">
                   {kelasList.find(k => k.id === kelasId)?.nama} — {new Date(tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
@@ -203,7 +203,7 @@ export default function InputAbsensi() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-container/50 text-on-surface-variant text-xs font-semibold uppercase tracking-wide">
+                  <tr className="bg-bone-50 text-on-surface-variant text-xs font-semibold uppercase tracking-wide">
                     <th className="px-4 py-3 text-left w-10">No</th>
                     <th className="px-4 py-3 text-left">Nama Siswa</th>
                     <th className="px-4 py-3 text-left">NIS</th>
@@ -212,13 +212,13 @@ export default function InputAbsensi() {
                     <th className="px-4 py-3 text-left">Keterangan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/30">
+                <tbody className="divide-y divide-bone-200">
                   {entries.map((entry, idx) => {
                     const locked = !!entry.statusKiosk?.hadir;
                     return (
                       <tr
                         key={entry.siswaId}
-                        className={`transition-colors ${entry._dirty ? 'bg-yellow-50/40' : 'hover:bg-surface-container/30'}`}
+                        className={`transition-colors ${entry._dirty ? 'bg-yellow-50/40' : 'hover:bg-navy-50'}`}
                       >
                         <td className="px-4 py-3 text-on-surface-variant text-xs">{idx + 1}</td>
                         <td className="px-4 py-3 font-semibold text-on-surface">{entry.nama}</td>
@@ -263,7 +263,7 @@ export default function InputAbsensi() {
                               value={entry._keterangan}
                               onChange={e => updateEntry(entry.siswaId, '_keterangan', e.target.value)}
                               placeholder="Keterangan opsional..."
-                              className="w-full px-2 py-1.5 border border-outline-variant rounded-lg text-xs focus:border-primary outline-none bg-surface"
+                              className="w-full px-2 py-1.5 border border-bone-200 rounded-lg text-xs focus:border-primary outline-none bg-surface"
                             />
                           )}
                         </td>
@@ -274,7 +274,7 @@ export default function InputAbsensi() {
               </table>
             </div>
 
-            <div className="px-5 py-3 border-t border-outline-variant/30 flex justify-end">
+            <div className="px-5 py-3 border-t border-bone-200 flex justify-end">
               <Button onClick={handleSimpan} disabled={saving || dirtyCount === 0} className="gap-2">
                 {saving
                   ? <><RefreshCw className="w-4 h-4 animate-spin" /> Menyimpan...</>
@@ -287,14 +287,14 @@ export default function InputAbsensi() {
       )}
 
       {loaded && entries.length === 0 && (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant py-16 flex flex-col items-center gap-3 text-on-surface-variant">
+        <div className="bg-white rounded-3xl border border-bone-200 py-16 flex flex-col items-center gap-3 text-on-surface-variant">
           <AlertTriangle className="w-10 h-10 opacity-30" />
           <p className="text-sm font-medium">Tidak ada siswa di kelas ini</p>
         </div>
       )}
 
       {!loaded && !loading && (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant py-16 flex flex-col items-center gap-3 text-on-surface-variant">
+        <div className="bg-white rounded-3xl border border-bone-200 py-16 flex flex-col items-center gap-3 text-on-surface-variant">
           <CalendarCheck className="w-10 h-10 opacity-30" />
           <p className="text-sm font-medium">Pilih tanggal dan kelas, lalu klik Tampilkan</p>
         </div>

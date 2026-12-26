@@ -46,12 +46,22 @@ Sistem presensi berbasis kiosk dengan camera face detection dan GPS location tra
 
 **File:** `src/pages/PresensiSiswaKiosk.tsx`
 
-### Kode Akses Kiosk Siswa (2026-12-26)
-- `GET /api/presensi/siswa/{recent,stats,belum-hadir,cari}` dan `POST /api/presensi/siswa` wajib header `X-Akses-siswa` (`wajibAkses('siswa')` di `server/lib/aksesDashboard.ts`), atau login admin/guru.
-- Token didapat dari `POST /api/presensi/verify-akses` dengan `jenis: 'siswa'`, berlaku 30 hari selama tab terbuka, dan hangus begitu kode diganti.
-- NIS tidak dikirim di daftar hadir/belum hadir, hanya di hasil pencarian siswa itu sendiri.
-- `GET /api/presensi/pengaturan` tetap publik, tetapi tidak lagi mengirim kode akses.
-- Kiosk guru: kode masih hanya diperiksa di browser.
+### Kode Akses di Server (2026-12-26)
+Kode akses diperiksa server lewat `wajibAkses(jenis)` di `server/lib/aksesDashboard.ts`. Di frontend: `src/lib/aksesDashboard.ts` dan `useAksesKode`.
+
+| Jenis | Endpoint | Masa token |
+|---|---|---|
+| `siswa` | `GET /api/presensi/siswa/{recent,stats,belum-hadir,cari}`, `POST /api/presensi/siswa` | 30 hari |
+| `guru` | `/api/presensi/guru-list`, `/api/presensi/guru/{cari,recent,datang,pulang}`, `/api/presensi/upload/foto` | 30 hari |
+| `lapor` | `/api/siswa-by-kelas`, `/api/siswa-search`, `/api/laporan-potensi`, `/api/upload/laporan-bukti` | 8 jam |
+| `dashboard` | `/api/dashboard/*` (lihat REQ-007) | 8 jam |
+
+- Token dari `POST /api/presensi/verify-akses`, dikirim di header `X-Akses-<jenis>`, hangus begitu kode diganti. Kode kosong berarti halaman tertutup.
+- Admin dan guru yang login lolos tanpa kode, kecuali jenis `guru` yang hanya meloloskan admin.
+- Presensi guru wajib mengirim lokasi bila koordinat sekolah sudah diatur (`tolakLokasi`).
+- Riwayat presensi (`/api/presensi/guru/dashboard`, `/api/presensi/guru`, `GET /api/presensi/siswa`) hanya untuk admin.
+- Kode RFID guru tidak pernah dikirim ke kiosk. NIS hanya ada di hasil pencarian siswa itu sendiri.
+- `GET /api/presensi/pengaturan` tetap publik, tanpa kode akses.
 
 ### FR-003.3: Dashboard Presensi (Admin/Guru)
 - Lihat rekap harian/bulanan

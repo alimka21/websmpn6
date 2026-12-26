@@ -4,30 +4,23 @@ import { Badge } from '../../../components/ui/badge';
 import { Button } from '../../../components/ui/button';
 import {
   Users, FileText, CheckCircle2, Clock, PlusCircle, AlertTriangle,
-  Activity, ArrowRight, RefreshCw,
+  ArrowRight, RefreshCw,
 } from 'lucide-react';
 import api from '../../../lib/api';
 import { formatDate } from '../../../lib/utils';
+import { PantauPelanggaran } from '../../../components/PantauPelanggaran';
 
-type Accent = 'primary' | 'secondary' | 'tertiary';
-const ACCENT_CLASS: Record<Accent, { bg: string; text: string }> = {
-  primary:   { bg: 'bg-primary-container/15',  text: 'text-primary' },
-  secondary: { bg: 'bg-secondary-container/40', text: 'text-on-secondary-container' },
-  tertiary:  { bg: 'bg-tertiary-fixed',         text: 'text-on-tertiary-fixed' },
-};
-
-function StatCard({ icon: Icon, label, value, accent = 'primary' }: {
-  icon: React.ElementType; label: string; value: number | string; accent?: Accent;
+function StatCard({ icon: Icon, label, value }: {
+  icon: React.ElementType; label: string; value: number | string;
 }) {
-  const c = ACCENT_CLASS[accent];
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4">
-      <div className={`w-12 h-12 ${c.bg} rounded-xl flex items-center justify-center shrink-0`}>
-        <Icon className={`w-6 h-6 ${c.text}`} />
+    <div className="flex items-center gap-4 rounded-3xl border border-bone-200 bg-white p-5 shadow-sm">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-primary">
+        <Icon className="h-6 w-6" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-label-md text-on-surface-variant">{label}</p>
-        <p className="text-3xl font-bold text-on-surface mt-0.5">{value}</p>
+        <p className="text-sm text-on-surface-variant">{label}</p>
+        <p className="mt-0.5 font-display text-3xl font-extrabold tabular-nums text-on-surface">{value}</p>
       </div>
     </div>
   );
@@ -96,41 +89,44 @@ export default function GuruDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header + quick actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-headline-md text-on-surface">Ringkasan Mengajar</h1>
-          <p className="text-on-surface-variant mt-1">Aktivitas ujian dan performa kelas Anda.</p>
-        </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <Button onClick={() => navigate('/dashboard/guru/ujian/baru')} className="flex-1 sm:flex-none gap-2">
-            <PlusCircle className="w-4 h-4" />
-            <span className="hidden sm:inline">Buat Ujian Baru</span>
-            <span className="sm:hidden">Ujian</span>
-          </Button>
+      {/* Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-navy-700 via-navy-800 to-navy-950 p-6 text-white sm:p-10">
+        <div aria-hidden className="bg-kawung absolute inset-0 text-white opacity-[0.06]" />
+        <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">Ringkasan Mengajar</h1>
+            <p className="mt-2 text-white/80">Aktivitas ujian dan performa kelas Anda.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard/guru/ujian/baru')}
+            className="inline-flex items-center gap-2 rounded-full bg-bone-100 px-5 py-2.5 text-sm font-bold text-navy-900 transition-colors hover:bg-white"
+          >
+            <PlusCircle className="h-4 w-4" /> Buat Ujian Baru
+          </button>
         </div>
       </div>
 
       {/* Stats grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={FileText}     label="Total Ujian"   value={stats?.totalUjian || 0}   accent="primary"   />
-        <StatCard icon={Users}        label="Siswa Anda"    value={stats?.totalSiswa || 0}   accent="primary"   />
-        <StatCard icon={CheckCircle2} label="Rataan Nilai"  value={stats?.rataRataNilai || 0} accent="secondary" />
-        <StatCard icon={Clock}        label="Ujian Aktif"   value={stats?.ujianAktif || 0}   accent="tertiary"  />
+        <StatCard icon={FileText}     label="Total Ujian"   value={stats?.totalUjian || 0} />
+        <StatCard icon={Users}        label="Siswa Anda"    value={stats?.totalSiswa || 0} />
+        <StatCard icon={CheckCircle2} label="Rataan Nilai"  value={stats?.rataRataNilai || 0} />
+        <StatCard icon={Clock}        label="Ujian Aktif"   value={stats?.ujianAktif || 0} />
       </div>
 
       {/* Detail row */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Ujian Mendatang */}
-        <div className="lg:col-span-2 bg-surface-container-lowest border border-outline-variant rounded-xl">
-          <div className="px-6 py-5 border-b border-outline-variant">
-            <h2 className="text-headline-sm text-on-surface">Ujian Mendatang</h2>
+        <div className="min-w-0 lg:col-span-2 bg-white border border-bone-200 rounded-3xl shadow-sm">
+          <div className="px-6 py-5 border-b border-bone-200">
+            <h2 className="font-display text-xl font-bold text-on-surface">Ujian Mendatang</h2>
             <p className="text-sm text-on-surface-variant mt-0.5">Jadwal ujian yang akan datang dalam waktu dekat.</p>
           </div>
           <div className="p-6">
             {ujianMendatang.length === 0 ? (
-              <div className="py-10 text-center border-2 border-dashed border-outline-variant rounded-xl">
-                <Clock className="w-10 h-10 mx-auto text-outline-variant mb-2" />
+              <div className="py-10 text-center border-2 border-dashed border-bone-200 rounded-xl">
+                <Clock className="w-10 h-10 mx-auto text-outline mb-2" />
                 <p className="text-on-surface font-medium">Tidak ada ujian mendatang</p>
                 <p className="text-sm text-on-surface-variant mt-1">
                   Semua ujian sedang berjalan atau sudah selesai.
@@ -141,14 +137,14 @@ export default function GuruDashboard() {
                 {ujianMendatang.map((ujian) => (
                   <div
                     key={ujian.id}
-                    className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border border-outline-variant bg-surface-container-low hover:bg-surface-container transition-colors"
+                    className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border border-bone-200 bg-bone-50 hover:bg-surface-container transition-colors"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <h4 className="font-bold text-on-surface truncate">{ujian.judul}</h4>
+                        <h3 className="font-bold text-on-surface">{ujian.judul}</h3>
                         {ujian.tipeUjian && (
                           <Badge variant="outline" className="text-xs uppercase tracking-wider">
-                            {String(ujian.tipeUjian).replace('_', ' ')}
+                            {String(ujian.tipeUjian).replace(/_/g, ' ')}
                           </Badge>
                         )}
                       </div>
@@ -160,17 +156,17 @@ export default function GuruDashboard() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Users className="w-3.5 h-3.5" />
-                          {ujian._count?.siswa || 0} peserta
+                          {ujian.kelas?.map((k: any) => k.kelas?.nama).filter(Boolean).join(', ') || '-'}
                         </span>
                       </div>
                     </div>
                     <div className="text-left sm:text-right flex sm:flex-col justify-between sm:justify-start gap-2">
-                      <span className="text-label-sm uppercase tracking-wider font-bold text-primary bg-primary-container/20 px-2.5 py-1 rounded-lg w-fit">
+                      <span className="text-xs font-bold text-primary bg-navy-50 px-2.5 py-1 rounded-lg w-fit">
                         {formatDate(ujian.tanggalMulai, 'datetime')}
                       </span>
                       <button
                         onClick={() => navigate(`/dashboard/guru/ujian/${ujian.id}/soal`)}
-                        className="text-label-sm uppercase tracking-wider font-bold text-primary inline-flex items-center gap-1 hover:underline"
+                        className="text-xs font-bold text-primary inline-flex items-center gap-1 hover:underline"
                       >
                         Kelola Soal <ArrowRight className="w-3 h-3" />
                       </button>
@@ -182,22 +178,7 @@ export default function GuruDashboard() {
           </div>
         </div>
 
-        {/* Aktivitas Terbaru (placeholder) */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl">
-          <div className="px-6 py-5 border-b border-outline-variant">
-            <h2 className="text-headline-sm text-on-surface">Aktivitas Terbaru</h2>
-            <p className="text-sm text-on-surface-variant mt-0.5">Pembaruan ujian dan log sistem.</p>
-          </div>
-          <div className="p-6">
-            <div className="py-10 text-center border-2 border-dashed border-outline-variant rounded-xl flex flex-col items-center justify-center">
-              <Activity className="w-10 h-10 text-outline-variant mb-2" />
-              <p className="text-on-surface font-medium">Dalam pengembangan</p>
-              <p className="text-sm text-on-surface-variant mt-1 max-w-[220px]">
-                Aktivitas (sesi ujian selesai, pelanggaran) akan tampil di sini.
-              </p>
-            </div>
-          </div>
-        </div>
+        <PantauPelanggaran />
       </div>
     </div>
   );

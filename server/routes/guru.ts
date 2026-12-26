@@ -45,6 +45,7 @@ import { requireAuth, requireRole } from '../middleware';
 import { getPaginationParams, buildPaginatedResult } from '../lib/pagination';
 import { withCache, invalidateByPrefix } from '../lib/cache';
 import { toTitleCase } from '../lib/format';
+import { DIHITUNG, pantauPelanggaran } from '../lib/pelanggaranUjian';
 import {
   validate,
   CreateUjianSchema, UpdateUjianSchema,
@@ -177,6 +178,19 @@ async function canAccessSoal(req: any, soalId: string): Promise<boolean> {
   return !!soal && soal.ujian.guruId === scope.guruId;
 }
 
+/** Guru hanya boleh menyentuh kelas yang dia ajar atau walikan. Admin bebas. */
+async function bolehKelas(req: any, kelasId: string | null | undefined): Promise<boolean> {
+  const scope = await resolveScope(req);
+  return scope.isAdmin || (!!kelasId && scope.teachingKelasIds.includes(kelasId));
+}
+
+async function bolehSiswa(req: any, siswaId: string): Promise<boolean> {
+  const siswa = await prisma.siswa.findUnique({ where: { id: siswaId }, select: { kelasId: true } });
+  return bolehKelas(req, siswa?.kelasId);
+}
+
+const TOLAK_KELAS = { error: 'Anda tidak mengajar di kelas ini' };
+
 // POST /api/guru/upload/soal — Upload gambar untuk soal ujian
 router.post('/upload/soal', uploadSoal.single('image'), async (req, res, next) => {
   try {
@@ -281,8 +295,9 @@ router.post('/kelas', async (req, res, next) => {
     const guru = await prisma.guru.findUnique({ where: { userId: (req.user as any).userId } });
     if (!guru) return res.status(404).json({ error: 'Guru tidak ditemukan' });
 
+    const { nama, tingkat, tahunAjaran } = req.body;
     const result = await prisma.kelas.create({
-      data: { ...req.body, guruId: guru.id }
+      data: { nama, tingkat, tahunAjaran, guruId: guru.id }
     });
     invalidateByPrefix(`guru:kelas:${guru.id}`);
     invalidateByPrefix(`guru:stats:${guru.id}`);
@@ -295,9 +310,12 @@ router.post('/kelas', async (req, res, next) => {
 
 router.patch('/kelas/:id', async (req, res, next) => {
   try {
+    if (!(await bolehKelas(req, req.params.id))) return res.status(403).json(TOLAK_KELAS);
+    // Wali kelas (guruId) sengaja tidak bisa diubah dari sini, itu tugas admin.
+    const { nama, tingkat, tahunAjaran } = req.body;
     const result = await prisma.kelas.update({
       where: { id: req.params.id },
-      data: req.body
+      data: { nama, tingkat, tahunAjaran }
     });
     invalidateByPrefix('guru:kelas:');
     invalidateByPrefix('guru:stats:');
@@ -307,6 +325,7 @@ router.patch('/kelas/:id', async (req, res, next) => {
 
 router.delete('/kelas/:id', async (req, res, next) => {
   try {
+    if (!(await bolehKelas(req, req.params.id))) return res.status(403).json(TOLAK_KELAS);
     await prisma.kelas.delete({ where: { id: req.params.id } });
     invalidateByPrefix('guru:kelas:');
     invalidateByPrefix('guru:stats:');
@@ -320,6 +339,7 @@ router.get('/siswa', async (req, res, next) => {
   try {
     const { kelasId } = req.query;
     if (!kelasId) return res.status(400).json({ error: 'kelasId diperlukan' });
+    if (!(await bolehKelas(req, String(kelasId)))) return res.status(403).json(TOLAK_KELAS);
     // Select user eksplisit — JANGAN return password hash (security).
     const siswa = await prisma.siswa.findMany({
       where: { kelasId: String(kelasId) },
@@ -335,6 +355,8 @@ router.get('/siswa', async (req, res, next) => {
 router.post('/siswa', async (req, res, next) => {
   try {
     const { nis, nama, kelasId } = req.body;
+    if (!nis || !nama) return res.status(400).json({ error: 'NIS dan nama wajib diisi' });
+    if (!(await bolehKelas(req, kelasId))) return res.status(403).json(TOLAK_KELAS);
     const password = await bcrypt.hash(nis, 10);
     const email = `${nis}@siswa.sch.id`;
 
@@ -355,7 +377,9 @@ router.post('/siswa', async (req, res, next) => {
 
 router.patch('/siswa/:id', async (req, res, next) => {
   try {
-    const result = await prisma.siswa.update({ where: { id: req.params.id }, data: req.body });
+    if (!(await bolehSiswa(req, req.params.id))) return res.status(403).json(TOLAK_KELAS);
+    const { nama, nis } = req.body;
+    const result = await prisma.siswa.update({ where: { id: req.params.id }, data: { nama, nis } });
     // Pindah kelas affect _count.siswa per-kelas
     invalidateByPrefix('guru:kelas:');
     res.json(result);
@@ -364,6 +388,7 @@ router.patch('/siswa/:id', async (req, res, next) => {
 
 router.delete('/siswa/:id', async (req, res, next) => {
   try {
+    if (!(await bolehSiswa(req, req.params.id))) return res.status(403).json(TOLAK_KELAS);
     await prisma.$transaction(async (tx) => {
       const siswa = await tx.siswa.findUnique({ where: { id: req.params.id } });
       if (!siswa) return;
@@ -961,8 +986,19 @@ router.delete('/soal/:id', async (req, res, next) => {
   } catch(error) { next(error); }
 });
 
+// Pelanggaran ujian 24 jam terakhir: guru melihat ujiannya sendiri, admin melihat semua.
+router.get('/pelanggaran-ujian', async (req, res, next) => {
+  try {
+    const scope = await resolveScope(req);
+    if (!scope.isAdmin && !scope.guruId) return res.status(404).json({ error: 'Guru tidak ditemukan' });
+    res.set('Cache-Control', 'no-store');
+    res.json(await pantauPelanggaran(scope.isAdmin ? null : scope.guruId));
+  } catch (error) { next(error); }
+});
+
 router.get('/ujian/:id/hasil', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store');
     if (!(await canAccessUjian(req, req.params.id, 'read'))) {
       return res.status(404).json({ error: 'Not found' });
     }
@@ -980,7 +1016,7 @@ router.get('/ujian/:id/hasil', async (req, res, next) => {
         kelas: true,
         sesiUjian: {
           where: { ujianId: ujian.id },
-          include: { pelanggaran: true }
+          include: { pelanggaran: { orderBy: { timestamp: 'asc' } } }
         }
       },
       orderBy: [{ kelas: { tingkat: 'asc' } }, { kelas: { nama: 'asc' } }, { nama: 'asc' }],
@@ -1058,20 +1094,24 @@ router.get('/ujian/:id/sesi/:sesiId', async (req, res, next) => {
       orderBy: { nomor: 'asc' }
     });
 
-    const jawabanMap = new Map(sesi.jawaban.map(j => [j.soalId, j]));
-
     const detail = soalList.map(soal => {
-      const jwb = jawabanMap.get(soal.id);
-      const opsiBenar = soal.opsi.find(o => o.benar);
+      // PG kompleks punya satu baris jawaban per opsi yang dipilih.
+      const jwbList = sesi.jawaban.filter(j => j.soalId === soal.id);
+      const jwb = jwbList[0];
+      const isUraian = soal.tipe === 'URAIAN_SINGKAT' || soal.tipe === 'ESAI';
+      const dipilih = jwbList.flatMap(j => j.opsi ? [j.opsi] : []);
+      const opsiBenar = soal.opsi.filter(o => o.benar);
       return {
         nomor: soal.nomor,
         teks: soal.teks,
         tipe: soal.tipe,
         poin: soal.poin,
-        opsiDipilih: jwb?.opsi ? { id: jwb.opsi.id, teks: jwb.opsi.teks } : null,
-        opsiBenar: opsiBenar ? { id: opsiBenar.id, teks: opsiBenar.teks } : null,
+        opsiDipilih: dipilih.length ? { id: dipilih[0].id, teks: dipilih.map(o => o.teks).join(', ') } : null,
+        opsiBenar: opsiBenar.length ? { id: opsiBenar[0].id, teks: opsiBenar.map(o => o.teks).join(', ') } : null,
         isBenar: jwb?.isBenar ?? false,
-        tidakDijawab: !jwb
+        tidakDijawab: isUraian ? !jwb?.jawabanTeks : !jwb,
+        jawabanTeks: jwb?.jawabanTeks ?? null,
+        nilaiUraian: jwb?.nilaiUraian ?? null,
       };
     });
 
@@ -1327,7 +1367,7 @@ router.get('/ujian/:id/export', async (req, res, next) => {
     const siswaList = await prisma.siswa.findMany({
       where: { kelasId: { in: kelasIds } },
       include: {
-        sesiUjian: { where: { ujianId: req.params.id }, include: { pelanggaran: true } },
+        sesiUjian: { where: { ujianId: req.params.id }, include: { pelanggaran: { where: { tipe: { in: DIHITUNG } } } } },
         kelas: true
       },
       orderBy: [{ kelas: { tingkat: 'asc' } }, { kelas: { nama: 'asc' } }, { nama: 'asc' }],

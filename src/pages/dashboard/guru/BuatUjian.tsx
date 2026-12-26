@@ -21,7 +21,7 @@ function FieldError({ msg }: { msg?: string }) {
 /** Header tiap section card — ikon + judul + separator bawah */
 function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
   return (
-    <div className="flex items-center gap-2 pb-4 mb-6 border-b border-outline-variant/20">
+    <div className="flex items-center gap-2 pb-4 mb-6 border-b border-bone-200">
       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
         <Icon className="w-4 h-4 text-primary" />
       </div>
@@ -238,7 +238,7 @@ export default function BuatUjian() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="text-2xl font-bold text-on-background">Buat Ujian Baru</h2>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Buat Ujian Baru</h2>
           <p className="text-sm text-on-surface-variant mt-0.5">Konfigurasi parameter ujian untuk siswa</p>
         </div>
       </div>
@@ -253,7 +253,7 @@ export default function BuatUjian() {
       <form onSubmit={handleSubmit} className="space-y-4">
 
         {/* ── Section 1: Informasi Dasar ───────────── */}
-        <section className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-6 shadow-sm">
+        <section className="bg-white border border-bone-200 rounded-3xl shadow-sm p-6 shadow-sm">
           <SectionHeader icon={Info} title="Informasi Dasar" />
           <div className="space-y-5">
             {isAdmin && (
@@ -353,7 +353,7 @@ export default function BuatUjian() {
         </section>
 
         {/* ── Section 2: Pengaturan Waktu ──────────── */}
-        <section className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-6 shadow-sm">
+        <section className="bg-white border border-bone-200 rounded-3xl shadow-sm p-6 shadow-sm">
           <SectionHeader icon={Clock} title="Pengaturan Waktu" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="space-y-1.5">
@@ -402,7 +402,7 @@ export default function BuatUjian() {
         </section>
 
         {/* ── Section 3: Peserta & Opsi Lanjutan ───── */}
-        <section className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-6 shadow-sm">
+        <section className="bg-white border border-bone-200 rounded-3xl shadow-sm p-6 shadow-sm">
           <SectionHeader icon={SlidersHorizontal} title="Peserta & Opsi Lanjutan" />
           <div className="space-y-6">
 
@@ -419,15 +419,15 @@ export default function BuatUjian() {
                 )}
               </div>
               {kelasList.length === 0 ? (
-                <div className="p-4 border border-dashed border-outline-variant rounded-xl text-center text-sm text-on-surface-variant">
+                <div className="p-4 border border-dashed border-bone-200 rounded-xl text-center text-sm text-on-surface-variant">
                   Anda belum memiliki kelas. Silakan buat kelas terlebih dahulu.
                 </div>
               ) : (
-                <div className={`border rounded-xl overflow-hidden ${errors.kelasIds ? 'border-error' : 'border-outline-variant'}`}>
+                <div className={`border rounded-xl overflow-hidden ${errors.kelasIds ? 'border-error' : 'border-bone-200'}`}>
                   {Object.entries(kelasGroupedByTingkat).map(([tingkat, items], gi) => (
                     <div key={tingkat}>
                       {/* Tingkat header */}
-                      <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant/40 flex items-center justify-between">
+                      <div className="px-4 py-2 bg-bone-50 border-b border-bone-200 flex items-center justify-between">
                         <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
                           Kelas {tingkat}
                         </span>
@@ -452,8 +452,8 @@ export default function BuatUjian() {
                           <label
                             key={kelas.id}
                             className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                              isLast ? '' : 'border-b border-outline-variant/30'
-                            } ${isSelected ? 'bg-primary/5' : 'hover:bg-surface-container-low'}`}
+                              isLast ? '' : 'border-b border-bone-200'
+                            } ${isSelected ? 'bg-primary/5' : 'hover:bg-bone-50'}`}
                           >
                             <input
                               type="checkbox"
@@ -502,7 +502,7 @@ export default function BuatUjian() {
               ].map(t => (
                 <div
                   key={t.id}
-                  className="flex items-center justify-between gap-4 p-4 bg-surface border border-outline-variant/20 rounded-xl"
+                  className="flex items-center justify-between gap-4 p-4 bg-surface border border-bone-200 rounded-xl"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <t.icon className="w-5 h-5 text-outline mt-0.5 shrink-0" />
@@ -519,7 +519,7 @@ export default function BuatUjian() {
                       checked={t.value}
                       onChange={e => t.set(e.target.checked)}
                     />
-                    <div className="w-11 h-6 bg-surface-container-high rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
+                    <div className="w-11 h-6 bg-surface-container-high rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-bone-200 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
                   </label>
                 </div>
               ))}
@@ -564,7 +564,7 @@ export default function BuatUjian() {
           <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/10 pointer-events-none" />
           <div className="absolute -right-2 -top-8 w-24 h-24 rounded-full bg-white/5 pointer-events-none" />
         </div>
-        <div className="bg-surface-container-highest rounded-xl p-6 flex flex-col justify-center border border-primary/10 shadow-sm">
+        <div className="bg-bone-200 rounded-xl p-6 flex flex-col justify-center border border-primary/10 shadow-sm">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-4">
             <BarChart3 className="w-6 h-6 text-primary" />
           </div>
@@ -577,16 +577,16 @@ export default function BuatUjian() {
 
       {/* ── Modal Konfirmasi Batal ─────────────────── */}
       {showCancelConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={cancelModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-modal-title"
-            className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="w-12 h-12 bg-tertiary-fixed/70 rounded-full flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-6 h-6 text-on-tertiary-fixed" />
+            <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6 text-amber-900" />
             </div>
             <div>
               <h3 id="cancel-modal-title" className="font-bold text-on-surface text-lg">Buang Perubahan?</h3>

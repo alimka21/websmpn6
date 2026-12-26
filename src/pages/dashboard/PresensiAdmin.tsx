@@ -812,7 +812,7 @@ export default function PresensiAdmin() {
                     <Shuffle className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant">Kosongkan untuk menonaktifkan proteksi presensi guru</p>
+                <p className="text-xs text-on-surface-variant">Bila dikosongkan, halaman presensi guru tidak bisa dibuka</p>
               </div>
 
               {/* Kode Siswa */}
@@ -847,7 +847,7 @@ export default function PresensiAdmin() {
                     <Shuffle className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant">Kosongkan untuk menonaktifkan proteksi presensi siswa</p>
+                <p className="text-xs text-on-surface-variant">Bila dikosongkan, halaman presensi siswa tidak bisa dibuka</p>
               </div>
 
               {/* Kode Lapor */}
@@ -882,7 +882,7 @@ export default function PresensiAdmin() {
                     <Shuffle className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant">Kosongkan untuk menonaktifkan proteksi halaman lapor potensi</p>
+                <p className="text-xs text-on-surface-variant">Bila dikosongkan, halaman lapor potensi tidak bisa dibuka</p>
               </div>
 
               {/* Kode Dashboard */}

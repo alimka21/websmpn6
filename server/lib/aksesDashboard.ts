@@ -1,15 +1,18 @@
 // server/lib/aksesDashboard.ts
-// Kode akses untuk dashboard publik (kehadiran, potensi, tugas) dan kiosk presensi siswa.
+// Kode akses untuk dashboard publik (kehadiran, potensi, tugas), kiosk presensi, dan form lapor.
 import { createHash } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from './prisma';
 
 const KODE_BAWAAN = '112233';
-export type JenisAkses = 'dashboard' | 'siswa';
+export type JenisAkses = 'dashboard' | 'siswa' | 'guru' | 'lapor';
 
-// Kiosk menyala berhari-hari di sekolah, jadi tokennya panjang. Keduanya hangus begitu kode diganti.
-const MASA_BERLAKU: Record<JenisAkses, 28800 | 2592000> = { dashboard: 28800, siswa: 2592000 }; // 8 jam, 30 hari
+// Kiosk menyala berhari-hari di sekolah, jadi tokennya panjang. Semua token hangus begitu kode diganti.
+const MASA_BERLAKU: Record<JenisAkses, 28800 | 2592000> = {
+  dashboard: 28800, lapor: 28800,   // 8 jam
+  siswa: 2592000,   guru: 2592000,  // 30 hari
+};
 
 // Kunci berbeda per jenis dan dari token login, supaya token tidak bisa saling dipertukarkan
 const kunci = (jenis: JenisAkses) => `${process.env.JWT_SECRET}:akses-${jenis}`;
@@ -44,16 +47,21 @@ export async function simpanKodeDashboard(kode: string): Promise<void> {
 }
 
 /** Kode yang berlaku untuk jenis ini; null berarti admin belum mengaturnya. */
-const kodeBerlaku = async (jenis: JenisAkses): Promise<string | null> =>
-  jenis === 'dashboard'
-    ? ambilKodeDashboard()
-    : (await prisma.pengaturanPresensi.findFirst())?.kodeAksesSiswa || null;
+export async function kodeBerlaku(jenis: JenisAkses): Promise<string | null> {
+  if (jenis === 'dashboard') return ambilKodeDashboard();
+  const cfg = await prisma.pengaturanPresensi.findFirst();
+  const kode = { siswa: cfg?.kodeAksesSiswa, guru: cfg?.kodeAksesGuru, lapor: cfg?.kodeAksesLapor }[jenis];
+  return kode || null;
+}
 
 /** Token ikut hangus begitu admin mengganti kode, karena membawa sidik kode saat dibuat. */
 export const buatTokenAkses = (jenis: JenisAkses, kode: string) =>
   jwt.sign({ sidik: sidik(jenis, kode) }, kunci(jenis), { expiresIn: MASA_BERLAKU[jenis] });
 
-/** Loloskan admin/guru yang login (res.locals.staf = true) atau pemegang token kode akses (header x-akses-<jenis>). */
+/**
+ * Loloskan admin/guru yang login (res.locals.staf = true) atau pemegang token kode akses (header x-akses-<jenis>).
+ * Kiosk guru hanya meloloskan admin: guru yang login tetap harus absen lewat kiosk berkode.
+ */
 export const wajibAkses = (jenis: JenisAkses) => async (req: Request, res: Response, next: NextFunction) => {
   res.set('Cache-Control', 'private, no-store');
 
@@ -61,7 +69,7 @@ export const wajibAkses = (jenis: JenisAkses) => async (req: Request, res: Respo
   if (tokenLogin) {
     try {
       const user = jwt.verify(tokenLogin, process.env.JWT_SECRET!) as { role?: string };
-      if (user.role === 'SUPER_ADMIN' || user.role === 'GURU') {
+      if (user.role === 'SUPER_ADMIN' || (user.role === 'GURU' && jenis !== 'guru')) {
         res.locals.staf = true;
         return next();
       }

@@ -5,7 +5,8 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma';
 import { withCache, invalidateByPrefix } from '../lib/cache';
-import { ambilKodeDashboard, buatTokenAkses, wajibAkses } from '../lib/aksesDashboard';
+import { requireAuth, requireRole } from '../middleware';
+import { buatTokenAkses, kodeBerlaku, wajibAkses, type JenisAkses } from '../lib/aksesDashboard';
 
 // Upload bukti laporan potensi (publik, no auth)
 const uploadsBase   = path.dirname(process.env.UPLOAD_PATH || path.join(__dirname, '../../uploads/berita'));
@@ -30,8 +31,10 @@ const uploadLaporan = multer({
 
 const router = Router();
 
+const aksesLapor = wajibAkses('lapor');
+
 // POST /api/upload/laporan-bukti — Upload foto bukti laporan potensi (publik)
-router.post('/upload/laporan-bukti', uploadLaporan.single('foto'), async (req, res, next) => {
+router.post('/upload/laporan-bukti', aksesLapor, uploadLaporan.single('foto'), async (req, res, next) => {
   try {
     if (!process.env.UPLOAD_PATH || !process.env.UPLOAD_BASE_URL) {
       return res.status(500).json({ error: 'UPLOAD_PATH atau UPLOAD_BASE_URL belum dikonfigurasi' });
@@ -193,7 +196,8 @@ router.get('/stats', async (req, res, next) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Public Presensi Guru
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/presensi/guru', async (req, res, next) => {
+// Riwayat presensi (nama, NIP): hanya admin
+router.get('/presensi/guru', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res, next) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = 20;
@@ -292,7 +296,7 @@ router.get('/presensi/guru', async (req, res, next) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Public Presensi Siswa
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/presensi/siswa', async (req, res, next) => {
+router.get('/presensi/siswa', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res, next) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = 20;
@@ -554,7 +558,7 @@ router.get('/profil-guru', async (_req, res, next) => {
 });
 
 // Siswa berdasarkan kelas untuk dropdown form lapor
-router.get('/siswa-by-kelas', async (req, res, next) => {
+router.get('/siswa-by-kelas', aksesLapor, async (req, res, next) => {
   try {
     const kelasId = (req.query.kelasId as string || '').trim();
     if (!kelasId) return res.json([]);
@@ -574,7 +578,7 @@ router.get('/siswa-by-kelas', async (req, res, next) => {
 });
 
 // Cari siswa by nama untuk form lapor (tanpa NIS)
-router.get('/siswa-search', async (req, res, next) => {
+router.get('/siswa-search', aksesLapor, async (req, res, next) => {
   try {
     const q = (req.query.q as string || '').trim();
     if (!q || q.length < 2) return res.json([]);
@@ -591,7 +595,7 @@ router.get('/siswa-search', async (req, res, next) => {
 });
 
 // Submit laporan potensi (publik)
-router.post('/laporan-potensi', async (req, res, next) => {
+router.post('/laporan-potensi', aksesLapor, async (req, res, next) => {
   try {
     const { siswaId, namaPelapor, tipe, jenisId, keterangan, buktiUrl } = req.body as {
       siswaId: string;
@@ -698,30 +702,19 @@ router.post('/presensi/verify-akses', async (req, res, next) => {
     if (!jenis || !kode) {
       return res.status(400).json({ error: 'Parameter jenis dan kode wajib diisi' });
     }
-    if (jenis === 'dashboard') {
-      const kodeDashboard = await ambilKodeDashboard();
-      if (String(kode).trim() !== kodeDashboard) return res.status(403).json({ error: 'Kode akses salah' });
-      return res.json({ valid: true, token: buatTokenAkses('dashboard', kodeDashboard) });
-    }
-    if (jenis !== 'guru' && jenis !== 'siswa' && jenis !== 'lapor') {
+    if (!['guru', 'siswa', 'lapor', 'dashboard'].includes(jenis)) {
       return res.status(400).json({ error: 'Jenis harus guru, siswa, lapor, atau dashboard' });
     }
 
-    const cfg = await prisma.pengaturanPresensi.findFirst();
-
-    const kodeTarget = jenis === 'guru' ? cfg?.kodeAksesGuru
-      : jenis === 'siswa' ? cfg?.kodeAksesSiswa
-      : cfg?.kodeAksesLapor;
-
+    const kodeTarget = await kodeBerlaku(jenis as JenisAkses);
     if (!kodeTarget) {
       return res.status(403).json({ error: 'Kode akses belum dikonfigurasi oleh admin' });
     }
-
-    if (kode.trim() !== kodeTarget) {
+    if (String(kode).trim() !== kodeTarget) {
       return res.status(403).json({ error: 'Kode akses salah' });
     }
 
-    res.json({ valid: true, ...(jenis === 'siswa' ? { token: buatTokenAkses('siswa', kodeTarget) } : {}) });
+    res.json({ valid: true, token: buatTokenAkses(jenis as JenisAkses, kodeTarget) });
   } catch (error) {
     next(error);
   }

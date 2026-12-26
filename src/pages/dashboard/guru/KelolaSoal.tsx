@@ -372,16 +372,16 @@ export default function KelolaSoal() {
           <div className="text-sm text-on-surface-variant font-medium">
             <span className="hover:text-on-surface cursor-pointer" onClick={() => navigate(returnTo)}>{returnLabel}</span>
             <span className="mx-1.5">/</span>
-            <span className="text-on-surface">{ujian?.judul || 'Loading...'}</span>
+            <span className="text-on-surface">{ujian?.judul || 'Memuat...'}</span>
           </div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight mt-1">Bank Soal</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface mt-1">Bank Soal</h1>
         </div>
       </div>
 
       {isEditing ? (
-        <div className="bg-surface-container-lowest rounded-2xl border border-primary/30 overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-          <div className="px-6 py-5 bg-primary-container/15 border-b border-primary/20">
-            <h2 className="text-xl font-semibold text-on-surface">{editingId ? 'Edit Soal' : 'Soal Baru'}</h2>
+        <div className="bg-white rounded-2xl border border-primary/30 overflow-hidden shadow-sm">
+          <div className="px-6 py-5 bg-navy-50 border-b border-primary/20">
+            <h2 className="font-display text-xl font-bold text-on-surface">{editingId ? 'Edit Soal' : 'Soal Baru'}</h2>
             <p className="text-sm text-on-surface-variant mt-0.5">Pilih tipe soal dan lengkapi pertanyaan serta opsi jawaban.</p>
           </div>
           <div className="p-6 space-y-6">
@@ -400,7 +400,7 @@ export default function KelolaSoal() {
                     type="button"
                     variant={formData.tipe === t.value ? 'default' : 'outline'}
                     onClick={() => handleTypeChange(t.value as SoalForm['tipe'])}
-                    className={formData.tipe === t.value ? 'bg-primary hover:bg-primary/90 text-white' : 'bg-white'}
+                    className={formData.tipe === t.value ? 'bg-primary  text-white' : 'bg-white'}
                   >
                     {t.label}
                   </Button>
@@ -415,7 +415,7 @@ export default function KelolaSoal() {
                 value={formData.teks}
                 onChange={e => setFormData({ ...formData, teks: e.target.value })}
                 autoFocus
-                className="w-full min-h-[120px] p-3 rounded-md border border-outline-variant bg-transparent text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600 resize-y"
+                className="w-full min-h-[120px] p-3 rounded-md border border-bone-200 bg-transparent text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600 resize-y"
                 placeholder="Tuliskan pertanyaan di sini..."
               />
             </div>
@@ -436,7 +436,7 @@ export default function KelolaSoal() {
                     onClick={() => imageInputRef.current?.click()}
                     disabled={uploadingImg}
                     title="Upload gambar soal"
-                    className="shrink-0 flex items-center justify-center w-9 h-9 rounded-md border border-outline-variant hover:bg-surface-container transition-colors disabled:opacity-50"
+                    className="shrink-0 flex items-center justify-center w-9 h-9 rounded-md border border-bone-200 hover:bg-surface-container transition-colors disabled:opacity-50"
                   >
                     {uploadingImg
                       ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -469,7 +469,7 @@ export default function KelolaSoal() {
                   }}
                 />
                 {formData.imageUrl && (
-                  <img src={formData.imageUrl} alt="Preview soal" className="mt-1 max-h-24 rounded border border-outline-variant object-contain" />
+                  <img src={formData.imageUrl} alt="Preview soal" className="mt-1 max-h-24 rounded border border-bone-200 object-contain" />
                 )}
               </div>
               <div className="space-y-2">
@@ -485,7 +485,7 @@ export default function KelolaSoal() {
             </div>
 
             {isUraianTipe(formData.tipe) ? (
-              <div className="pt-4 border-t border-outline-variant rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
+              <div className="pt-4 border-t border-bone-200 rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
                 <p className="text-sm font-medium text-amber-800">
                   {formData.tipe === 'URAIAN_SINGKAT' ? '✏️ Uraian Singkat' : '📝 Esai'} — Jawaban Teks Bebas
                 </p>
@@ -499,7 +499,7 @@ export default function KelolaSoal() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-4 pt-4 border-t border-outline-variant">
+              <div className="space-y-4 pt-4 border-t border-bone-200">
                 <div className="flex items-center justify-between">
                   <Label>Opsi Jawaban <span className="text-error">*</span></Label>
                   {formData.tipe !== 'BENAR_SALAH' && formData.opsi.length < 6 && (
@@ -513,12 +513,12 @@ export default function KelolaSoal() {
                   {formData.opsi.map((opsi, idx) => {
                     const isBenarSalah = formData.tipe === 'BENAR_SALAH';
                     return (
-                      <div key={idx} className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${opsi.benar ? 'border-secondary/40 bg-secondary-container/30' : 'border-outline-variant bg-white'}`}>
+                      <div key={idx} className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${opsi.benar ? 'border-green-200 bg-green-50' : 'border-bone-200 bg-white'}`}>
                         <div className="flex items-center h-10 w-10 shrink-0 justify-center">
                           {formData.tipe === 'PG_KOMPLEKS' ? (
                             <input
                               type="checkbox"
-                              className="w-5 h-5 text-secondary rounded border-outline-variant focus:ring-green-600"
+                              className="w-5 h-5 text-green-700 rounded border-bone-200 focus:ring-green-600"
                               checked={opsi.benar}
                               onChange={e => handleOpsiBenarChange(idx, e.target.checked)}
                             />
@@ -526,7 +526,7 @@ export default function KelolaSoal() {
                             <input
                               type="radio"
                               name="radio-opsi"
-                              className="w-5 h-5 text-secondary border-outline-variant focus:ring-green-600"
+                              className="w-5 h-5 text-green-700 border-bone-200 focus:ring-green-600"
                               checked={opsi.benar}
                               onChange={e => handleOpsiBenarChange(idx, e.target.checked)}
                             />
@@ -542,7 +542,7 @@ export default function KelolaSoal() {
                           />
                         </div>
                         {!isBenarSalah && formData.opsi.length > 2 && (
-                          <Button type="button" variant="ghost" size="icon" onClick={() => removeOpsi(idx)} className="text-outline-variant hover:text-error shrink-0">
+                          <Button type="button" variant="ghost" size="icon" onClick={() => removeOpsi(idx)} className="text-outline hover:text-error shrink-0">
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         )}
@@ -558,7 +558,7 @@ export default function KelolaSoal() {
               </div>
             )}
           </div>
-          <div className="bg-surface-container-low px-6 py-4 border-t border-outline-variant flex justify-end gap-3">
+          <div className="bg-bone-50 px-6 py-4 border-t border-bone-200 flex justify-end gap-3">
             <Button variant="outline" onClick={() => { setIsEditing(false); setEditingId(null); }} disabled={isSaving}>
               Batal
             </Button>
@@ -573,10 +573,10 @@ export default function KelolaSoal() {
           </div>
         </div>
       ) : (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-          <div className="px-6 py-5 border-b border-outline-variant flex flex-row items-center justify-between gap-3 flex-wrap">
+        <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+          <div className="px-6 py-5 border-b border-bone-200 flex flex-row items-center justify-between gap-3 flex-wrap">
             <div>
-              <h2 className="text-xl font-semibold text-on-surface">Daftar Soal</h2>
+              <h2 className="font-display text-xl font-bold text-on-surface">Daftar Soal</h2>
               <p className="text-sm text-on-surface-variant mt-0.5">
                 Total {soalList.length} soal &bull; {soalList.reduce((a, s) => a + s.poin, 0)} poin
               </p>
@@ -616,14 +616,14 @@ export default function KelolaSoal() {
           <div className="p-6">
             {soalList.length === 0 ? (
               <div className="py-16 text-center space-y-2">
-                <FileText className="w-12 h-12 text-outline-variant mb-3" />
+                <FileText className="w-12 h-12 text-outline mb-3" />
                 <p className="text-lg font-medium text-on-surface">Belum ada soal</p>
                 <p className="text-sm">Klik "Tambah Soal" untuk mulai membuat bank soal.</p>
               </div>
             ) : (
               <div className="space-y-4">
                 {soalList.map((soal) => (
-                  <div key={soal.id} className="p-5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low transition-colors shadow-sm">
+                  <div key={soal.id} className="p-5 rounded-xl border border-bone-200 bg-white hover:bg-bone-50 transition-colors shadow-sm">
                     <div className="flex justify-between items-start gap-4 mb-3">
                       <div className="flex gap-3 flex-1 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center font-bold shrink-0 text-sm">
@@ -643,12 +643,12 @@ export default function KelolaSoal() {
                           </div>
                           <p className="text-on-surface font-medium leading-relaxed whitespace-pre-wrap">{soal.teks}</p>
                           {soal.imageUrl && (
-                            <img src={soal.imageUrl} alt="Lampiran soal" loading="lazy" className="mt-3 max-h-48 rounded border border-outline-variant" />
+                            <img src={soal.imageUrl} alt="Lampiran soal" loading="lazy" className="mt-3 max-h-48 rounded border border-bone-200" />
                           )}
                         </div>
                       </div>
                       <div className="flex gap-1.5 shrink-0">
-                        <Button variant="ghost" size="sm" onClick={() => handleEdit(soal)} className="text-primary hover:text-primary hover:bg-primary-container/15 h-8 px-2" title="Edit Soal">
+                        <Button variant="ghost" size="sm" onClick={() => handleEdit(soal)} className="text-primary hover:text-primary hover:bg-navy-50 h-8 px-2" title="Edit Soal">
                           <Edit className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleDuplikat(soal)} disabled={duplicatingId === soal.id} className="text-on-surface-variant hover:text-on-surface hover:bg-surface-container h-8 px-2" title="Duplikat Soal">
@@ -682,11 +682,11 @@ export default function KelolaSoal() {
 
                     <div className="pl-11 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {soal.opsi.map((opsi: any) => (
-                        <div key={opsi.id} className={`flex items-start gap-2 p-2 rounded-lg text-sm border ${opsi.benar ? 'bg-secondary-container/30/50 border-secondary/30 text-on-secondary-container' : 'bg-surface-container-low border-transparent text-on-surface-variant'}`}>
+                        <div key={opsi.id} className={`flex items-start gap-2 p-2 rounded-lg text-sm border ${opsi.benar ? 'bg-green-50/60 border-green-200 text-green-700' : 'bg-bone-50 border-transparent text-on-surface-variant'}`}>
                           <div className="mt-0.5 shrink-0">
                             {opsi.benar
-                              ? <CheckCircle2 className="w-4 h-4 text-secondary" />
-                              : <div className="w-4 h-4 rounded-full border border-outline-variant" />
+                              ? <CheckCircle2 className="w-4 h-4 text-green-700" />
+                              : <div className="w-4 h-4 rounded-full border border-bone-200" />
                             }
                           </div>
                           <span>{opsi.teks}</span>
@@ -704,23 +704,23 @@ export default function KelolaSoal() {
       {/* Modal hasil import */}
       {importResult && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm"
           onClick={() => setImportResult(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="import-result-title"
-            className="w-full max-w-lg bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-bone-200">
               <h3 id="import-result-title" className="font-bold text-on-surface text-lg">
                 Hasil Import Soal
               </h3>
               <button
                 onClick={() => setImportResult(null)}
-                className="p-1.5 rounded hover:bg-surface-container-low text-on-surface-variant"
+                className="p-1.5 rounded hover:bg-bone-50 text-on-surface-variant"
                 aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
@@ -728,9 +728,9 @@ export default function KelolaSoal() {
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-secondary-container/30 border border-secondary/20 rounded-lg p-4 text-center">
-                  <p className="text-3xl font-bold text-secondary">{importResult.created}</p>
-                  <p className="text-sm text-on-secondary-container mt-1">Berhasil di-import</p>
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+                  <p className="text-3xl font-bold text-green-700">{importResult.created}</p>
+                  <p className="text-sm text-green-700 mt-1">Berhasil di-import</p>
                 </div>
                 <div className="bg-error-container border border-error/20 rounded-lg p-4 text-center">
                   <p className="text-3xl font-bold text-error">{importResult.failed.length}</p>
@@ -741,7 +741,7 @@ export default function KelolaSoal() {
               {importResult.failed.length > 0 && (
                 <div>
                   <p className="font-semibold text-on-surface text-sm mb-2">Detail baris gagal:</p>
-                  <div className="max-h-64 overflow-y-auto border border-outline-variant rounded-lg divide-y divide-outline-variant">
+                  <div className="max-h-64 overflow-y-auto border border-bone-200 rounded-lg divide-y divide-bone-200">
                     {importResult.failed.map((f, i) => (
                       <div key={i} className="px-4 py-2 text-sm flex gap-3">
                         <span className="font-bold text-error shrink-0">Baris {f.row}</span>

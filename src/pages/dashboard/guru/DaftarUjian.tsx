@@ -248,7 +248,7 @@ export default function DaftarUjian() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight">Manajemen Ujian</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Manajemen Ujian</h1>
           <p className="text-on-surface-variant mt-1">Daftar semua ujian yang telah Anda buat.</p>
         </div>
         <Button onClick={() => navigate('/dashboard/guru/ujian/baru')} className="gap-2">
@@ -256,16 +256,16 @@ export default function DaftarUjian() {
         </Button>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-        <div className="px-6 py-5 border-b border-outline-variant">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+        <div className="px-6 py-5 border-b border-bone-200">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h2 className="text-xl font-semibold text-on-surface">Daftar Ujian</h2>
+              <h2 className="font-display text-xl font-bold text-on-surface">Daftar Ujian</h2>
               <p className="text-sm text-on-surface-variant mt-0.5">Menampilkan {filteredList.length} ujian.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline-variant" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline" />
                 <Input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
@@ -285,10 +285,10 @@ export default function DaftarUjian() {
             </div>
           </div>
         </div>
-        <div className="p-6">
+        <div>
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3">
-              <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+              <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
               <p className="text-sm text-on-surface-variant">Memuat data ujian...</p>
             </div>
           ) : error ? (
@@ -301,9 +301,9 @@ export default function DaftarUjian() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-outline-variant">
+              <table className="block md:table w-full text-left">
+                <thead className="hidden md:table-header-group">
+                  <tr className="border-b border-bone-200 bg-bone-50">
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Informasi Ujian</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Waktu Pelaksanaan</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Soal</th>
@@ -311,20 +311,20 @@ export default function DaftarUjian() {
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/40">
+                <tbody className="block md:table-row-group divide-y divide-bone-200">
                   {filteredList.map((ujian) => {
                     const status = getStatus(ujian);
                     return (
-                      <tr key={ujian.id} className="hover:bg-surface-container-low/50 transition-colors group">
-                        <td className="px-5 py-4">
+                      <tr key={ujian.id} className="block py-4 md:table-row md:py-0 hover:bg-navy-50 transition-colors group">
+                        <td className="block md:table-cell px-5 py-1 md:py-4">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-semibold text-on-surface">{ujian.judul}</span>
                             {ujian.isOwner === false && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-tertiary-fixed/40 text-on-tertiary-fixed">Lihat Saja</span>
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900">Lihat Saja</span>
                             )}
                           </div>
                           <div className="flex items-center gap-1 mb-1">
-                            <Badge variant="outline" className="text-[10px] uppercase font-medium">{ujian.tipeUjian}</Badge>
+                            <Badge variant="outline" className="text-[10px] uppercase font-medium">{String(ujian.tipeUjian ?? '').replace(/_/g, ' ')}</Badge>
                             <span className="text-xs text-on-surface-variant">&bull; {ujian.mataPelajaran}</span>
                           </div>
                           <div className="text-xs text-on-surface-variant">
@@ -336,39 +336,39 @@ export default function DaftarUjian() {
                             </div>
                           )}
                           {hasParticipants(ujian) && (
-                            <div className="flex items-center gap-1 mt-1.5 text-xs text-outline-variant">
+                            <div className="flex items-center gap-1 mt-1.5 text-xs text-outline">
                               <Users className="w-3 h-3" />
                               {ujian._count?.sesiUjian ?? 0} peserta
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-4 align-top">
+                        <td className="block md:table-cell px-5 py-1 md:px-4 md:py-4 align-top">
                           <div className="flex flex-col gap-1.5 text-xs text-on-surface-variant">
                             <span className="flex items-center gap-1.5 font-medium">
                               <Calendar className="w-3.5 h-3.5 text-primary" />
                               {formatDate(ujian.tanggalMulai, 'datetime', schoolTZ)}
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-outline-variant" />
+                              <Calendar className="w-3.5 h-3.5 text-outline" />
                               {formatDate(ujian.tanggalSelesai, 'datetime', schoolTZ)}
                             </span>
                             <span className="flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-outline-variant" />
+                              <Clock className="w-3.5 h-3.5 text-outline" />
                               {ujian.durasi} Menit
                             </span>
                           </div>
                         </td>
-                        <td className="px-4 py-4 text-center align-top">
-                          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container text-on-surface font-semibold text-sm border border-outline-variant">
+                        <td className="hidden md:table-cell px-4 py-4 text-center align-top">
+                          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container text-on-surface font-semibold text-sm border border-bone-200">
                             {ujian._count?.soal || 0}
                           </span>
                         </td>
-                        <td className="px-4 py-4 text-center align-top">
+                        <td className="block md:table-cell px-5 py-1 md:px-4 md:py-4 md:text-center align-top">
                           {getStatusBadge(status)}
                         </td>
-                        <td className="px-4 py-4 align-middle">
-                          <div className="flex flex-col gap-1.5 items-center">
-                            <div className="flex gap-1.5">
+                        <td className="block md:table-cell px-5 pt-2 md:px-4 md:py-4 align-middle">
+                          <div className="flex flex-row flex-wrap md:flex-col gap-1.5 md:items-center">
+                            <div className="flex flex-wrap gap-1.5">
                               <Button
                                 variant="outline" size="sm"
                                 onClick={() => navigate(`/dashboard/guru/ujian/${ujian.id}/soal`)}
@@ -388,7 +388,7 @@ export default function DaftarUjian() {
                                 </Button>
                               )}
                             </div>
-                            <div className="flex gap-1.5">
+                            <div className="flex flex-wrap gap-1.5">
                               {(status === 'SELESAI' || status === 'BERLANGSUNG') && (
                                 <Button
                                   variant="outline" size="sm"
@@ -396,7 +396,7 @@ export default function DaftarUjian() {
                                   className="bg-white h-8 px-2.5 gap-1 text-xs"
                                   title="Lihat Hasil"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-secondary" /> Hasil
+                                  <Eye className="w-3.5 h-3.5 text-green-700" /> Hasil
                                 </Button>
                               )}
                               {status === 'SELESAI' && (
@@ -459,17 +459,17 @@ export default function DaftarUjian() {
 
       {/* ── Modal Edit Info Ujian ─────────────────────────────── */}
       {editModalOpen && editingUjian && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm overflow-y-auto">
           <div
             ref={editModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-ujian-title"
-            className="w-full max-w-2xl bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl my-auto overflow-hidden"
+            className="w-full max-w-2xl bg-white rounded-3xl border border-bone-200 shadow-xl my-auto overflow-hidden"
           >
-            <div className="px-6 py-5 bg-surface-container-low border-b border-outline-variant">
+            <div className="px-6 py-5 bg-bone-50 border-b border-bone-200">
               <div className="flex justify-between items-center">
-                <h2 id="edit-ujian-title" className="text-xl font-semibold text-on-surface">Edit Info Ujian</h2>
+                <h2 id="edit-ujian-title" className="font-display text-xl font-bold text-on-surface">Edit Info Ujian</h2>
                 <Button variant="ghost" size="sm" onClick={() => setEditModalOpen(false)} aria-label="Tutup modal">Tutup</Button>
               </div>
             </div>
@@ -531,8 +531,8 @@ export default function DaftarUjian() {
                         onClick={() => setEditForm({ ...editForm, tipeUjian: t })}
                         className={`px-4 py-2 rounded-full border text-sm font-medium transition-all ${
                           editForm.tipeUjian === t
-                            ? 'border-primary bg-primary-container/15 text-primary'
-                            : 'border-outline-variant text-on-surface-variant hover:border-outline-variant hover:bg-surface-container-low'
+                            ? 'border-primary bg-navy-50 text-primary'
+                            : 'border-bone-200 text-on-surface-variant hover:border-bone-200 hover:bg-bone-50'
                         }`}
                       >
                         {t.replace('_', ' ')}
@@ -567,7 +567,7 @@ export default function DaftarUjian() {
                 <div className="space-y-3">
                   <Label>Kelas Peserta <span className="text-error">*</span></Label>
                   {kelasList.length === 0 ? (
-                    <p className="text-sm text-on-surface-variant border border-dashed border-outline-variant rounded-lg p-3 text-center">
+                    <p className="text-sm text-on-surface-variant border border-dashed border-bone-200 rounded-lg p-3 text-center">
                       Tidak ada kelas tersedia.
                     </p>
                   ) : (
@@ -582,7 +582,7 @@ export default function DaftarUjian() {
                             className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all ${
                               selected
                                 ? 'bg-primary border-primary text-white'
-                                : 'border-outline-variant text-on-surface hover:border-outline-variant hover:bg-surface-container-low'
+                                : 'border-bone-200 text-on-surface hover:border-bone-200 hover:bg-bone-50'
                             }`}
                           >
                             {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -595,11 +595,11 @@ export default function DaftarUjian() {
                   <FieldError msg={editErrors.kelasIds} />
                 </div>
               </div>
-              <div className="bg-surface-container-low px-6 py-4 border-t border-outline-variant flex justify-end gap-3">
+              <div className="bg-bone-50 px-6 py-4 border-t border-bone-200 flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setEditModalOpen(false)} disabled={isSubmitting}>
                   Batal
                 </Button>
-                <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90">
+                <Button type="submit" disabled={isSubmitting} className="bg-primary">
                   {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
                 </Button>
               </div>
@@ -610,20 +610,20 @@ export default function DaftarUjian() {
 
       {/* ── Modal Konfirmasi Hapus ────────────────────────────── */}
       {deleteModalOpen && deletingUjian && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={deleteModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-ujian-title"
-            className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl overflow-hidden"
+            className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl overflow-hidden"
           >
-            <div className="px-6 py-5 border-b border-outline-variant">
-              <h2 id="delete-ujian-title" className="text-xl font-semibold text-on-surface">Hapus Ujian?</h2>
+            <div className="px-6 py-5 border-b border-bone-200">
+              <h2 id="delete-ujian-title" className="font-display text-xl font-bold text-on-surface">Hapus Ujian?</h2>
             </div>
             <div className="px-6 py-5 space-y-4">
               <p className="text-on-surface-variant">Anda akan menghapus ujian:</p>
-              <p className="font-semibold text-on-surface bg-surface-container-low p-3 rounded-lg border border-outline-variant">
+              <p className="font-semibold text-on-surface bg-bone-50 p-3 rounded-lg border border-bone-200">
                 {deletingUjian.judul}
               </p>
 
@@ -635,7 +635,7 @@ export default function DaftarUjian() {
                   </span>
                 </div>
               ) : (
-                <div className="bg-tertiary-fixed/50 border border-tertiary-fixed rounded-lg p-3 text-sm text-on-tertiary-fixed flex gap-2">
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-900 flex gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     Semua soal ({deletingUjian._count?.soal || 0} soal) akan ikut terhapus. Tindakan ini tidak dapat dibatalkan.
@@ -643,7 +643,7 @@ export default function DaftarUjian() {
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 bg-surface-container-low border-t border-outline-variant flex justify-end gap-3">
+            <div className="px-6 py-4 bg-bone-50 border-t border-bone-200 flex justify-end gap-3">
               <Button
                 variant="outline"
                 onClick={() => { setDeleteModalOpen(false); setDeletingUjian(null); }}
@@ -665,8 +665,8 @@ export default function DaftarUjian() {
 
       {/* ── Modal Toggle Dashboard Tugas ── */}
       {dashboardModal?.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 space-y-5">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl p-6 space-y-5">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
                 <BookOpen className="w-5 h-5 text-primary" />
@@ -687,7 +687,7 @@ export default function DaftarUjian() {
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-on-surface-variant">Jenis Nilai <span className="text-error">*</span></label>
                 <select value={dashJenis} onChange={e => setDashJenis(e.target.value)}
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
+                  className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
                   {JENIS_NILAI_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
@@ -695,13 +695,13 @@ export default function DaftarUjian() {
                 <label className="text-xs font-semibold text-on-surface-variant">Materi / Bab (opsional)</label>
                 <input type="text" value={dashMateri} onChange={e => setDashMateri(e.target.value)}
                   placeholder="Contoh: Bab 5 — Reproduksi"
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                  className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
               </div>
             </div>
 
             <div className="flex gap-3 flex-wrap">
               <button onClick={() => setDashboardModal(null)}
-                className="flex-1 px-4 py-2.5 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">
+                className="flex-1 px-4 py-2.5 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">
                 Batal
               </button>
               {dashboardModal.ujian.masukkanKeDashboard && (
@@ -711,7 +711,7 @@ export default function DaftarUjian() {
                 </button>
               )}
               <button onClick={() => handleDashboardToggle(true)} disabled={dashSaving}
-                className="flex-1 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
+                className="flex-1 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
                 {dashSaving && <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
                 {dashboardModal.ujian.masukkanKeDashboard ? 'Simpan Perubahan' : 'Aktifkan'}
               </button>

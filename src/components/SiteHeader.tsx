@@ -85,6 +85,7 @@ export default function SiteHeader() {
   }, [state]);
 
   const verifikasiKode = async () => {
+    if (!aksesModal.jenis) return;
     if (kodeInput.length !== 6) {
       toast.error('Kode akses harus 6 karakter');
       return;
@@ -92,17 +93,9 @@ export default function SiteHeader() {
     setAksesLoading(true);
     try {
       const r = await api.post('/api/presensi/verify-akses', { jenis: aksesModal.jenis, kode: kodeInput });
-      if (aksesModal.jenis === 'lapor') {
-        sessionStorage.setItem('lapor_ok', '1');
-        setAksesModal({ open: false, jenis: null });
-        navigate('/lapor');
-      } else {
-        // Kiosk siswa diperiksa server lewat token; kiosk guru masih memakai penanda di browser
-        if (aksesModal.jenis === 'siswa') simpanTokenAkses('siswa', r.token);
-        else sessionStorage.setItem('presensi_guru_ok', '1');
-        setAksesModal({ open: false, jenis: null });
-        navigate(`/presensi/${aksesModal.jenis}`);
-      }
+      simpanTokenAkses(aksesModal.jenis, r.token);
+      setAksesModal({ open: false, jenis: null });
+      navigate(aksesModal.jenis === 'lapor' ? '/lapor' : `/presensi/${aksesModal.jenis}`);
     } catch (err: any) {
       toast.error(err?.message || 'Kode akses salah');
     } finally {

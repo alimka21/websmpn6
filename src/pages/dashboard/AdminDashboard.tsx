@@ -7,6 +7,7 @@ import {
 import api from '../../lib/api';
 import { toast } from 'sonner';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { PantauPelanggaran } from '../../components/PantauPelanggaran';
 
 type Accent = 'primary' | 'secondary' | 'tertiary' | 'error';
 
@@ -195,6 +196,8 @@ export default function AdminDashboard() {
           />
         </div>
       </div>
+
+      <PantauPelanggaran tampilkanGuru />
 
       {/* ── Panel Manajemen Cepat ────────────────────────────── */}
       <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
