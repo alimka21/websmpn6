@@ -38,8 +38,10 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 - Halaman ujian ikut berganti warna; huruf Inter dan ukuran soal tetap. Rilis saat tidak ada ujian berlangsung.
 - Kiosk belum berubah karena warnanya ditulis langsung di halamannya (langkah 5).
 
-### 5. Kiosk presensi
-- `PresensiGuruKiosk`, `PresensiSiswaKiosk`. Uji kamera dan kode akses di HP asli.
+### 5. Kiosk presensi ✅
+- `src/components/Kiosk.tsx`: kerangka, kotak scan, angka, tabel rekap, dan layar berhasil untuk `PresensiGuruKiosk` dan `PresensiSiswaKiosk`. Kiosk tidak memakai kamera.
+- `useJamServer`: jam server diminta sekali. Sebelumnya permintaan berulang tanpa henti.
+- Akses kiosk siswa diperiksa server, lihat REQ-003 bagian Kode Akses Kiosk Siswa.
 
 ### 6. Halaman siswa
 - `SiswaDashboard`, `ExamList`, `HasilUjian`, `RiwayatNilai`, `RiwayatNilaiSiswa`.

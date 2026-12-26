@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware';
+import { wajibAkses } from '../lib/aksesDashboard';
 import { validate, PresensiGuruSchema, PresensiSiswaRfidSchema } from '../lib/validate';
 
 // Upload foto presensi guru (datang/pulang)
@@ -28,6 +29,9 @@ const uploadPresensi = multer({
 });
 
 const router = Router();
+
+// Endpoint kiosk siswa: berisi nama dan NIS, jadi wajib kode akses kiosk (atau login admin/guru)
+const aksesKioskSiswa = wajibAkses('siswa');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Utils
@@ -553,7 +557,7 @@ router.get('/guru/recent', async (req, res, next) => {
 // 3d. GET /api/presensi/siswa/recent - Recent activity hari ini untuk kiosk
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/siswa/recent', async (req, res, next) => {
+router.get('/siswa/recent', aksesKioskSiswa, async (req, res, next) => {
   try {
     const cfg = await prisma.pengaturanPresensi.findFirst();
     const tz = cfg?.timezone || 'Asia/Makassar';
@@ -579,7 +583,6 @@ router.get('/siswa/recent', async (req, res, next) => {
         siswa: {
           select: {
             nama: true,
-            nis: true,
             kelasId: true,
             kelas: { select: { id: true, nama: true } },
           },
@@ -600,7 +603,6 @@ router.get('/siswa/recent', async (req, res, next) => {
       return {
         id: p.id,
         nama: p.siswa.nama,
-        nis: p.siswa.nis,
         kelas: p.siswa.kelas?.nama || '-',
         kelasId: p.siswa.kelasId || '',
         waktu: fmtTZ(p.waktuDatang, tz),
@@ -700,7 +702,7 @@ router.get('/guru/dashboard', async (req, res, next) => {
 // Lookup siswa by NIS (untuk kiosk) tanpa submit presensi
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/siswa/cari', async (req, res, next) => {
+router.get('/siswa/cari', aksesKioskSiswa, async (req, res, next) => {
   try {
     const q = (req.query.q || req.query.nis) ? String(req.query.q || req.query.nis).trim() : '';
     if (!q) return res.status(400).json({ error: 'NIS atau kode RFID wajib diisi' });
@@ -729,7 +731,7 @@ router.get('/siswa/cari', async (req, res, next) => {
 // Catat waktuDatang siswa
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.post('/siswa', validate(PresensiSiswaRfidSchema), async (req, res, next) => {
+router.post('/siswa', aksesKioskSiswa, validate(PresensiSiswaRfidSchema), async (req, res, next) => {
   try {
     const { siswaId, nis, rfidKode } = req.body;
     if (!siswaId && !nis && !rfidKode) {
@@ -795,7 +797,10 @@ router.post('/siswa', validate(PresensiSiswaRfidSchema), async (req, res, next) 
 
 router.get('/pengaturan', async (req, res, next) => {
   try {
-    const cfg = await prisma.pengaturanPresensi.findFirst();
+    // Kode akses tidak boleh ikut terkirim: endpoint ini terbuka untuk umum
+    const cfg = await prisma.pengaturanPresensi.findFirst({
+      omit: { kodeAksesGuru: true, kodeAksesSiswa: true, kodeAksesLapor: true },
+    });
     res.json(cfg ?? {
       latitudeSekolah:        0,
       longitudeSekolah:       0,
@@ -985,7 +990,7 @@ router.delete('/siswa/:id', requireAuth, requireRole(['SUPER_ADMIN']), async (re
 });
 
 // GET /api/presensi/siswa/stats — statistik hari ini untuk kiosk
-router.get('/siswa/stats', async (req, res, next) => {
+router.get('/siswa/stats', aksesKioskSiswa, async (req, res, next) => {
   try {
     const cfgStats = await prisma.pengaturanPresensi.findFirst();
     const today = tanggalHariIni(cfgStats?.timezone || 'Asia/Jakarta');
@@ -1044,7 +1049,7 @@ router.get('/siswa/stats', async (req, res, next) => {
 // 3f. GET /api/presensi/siswa/belum-hadir - Siswa yang belum hadir hari ini
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get('/siswa/belum-hadir', async (req, res, next) => {
+router.get('/siswa/belum-hadir', aksesKioskSiswa, async (req, res, next) => {
   try {
     const cfgBelum = await prisma.pengaturanPresensi.findFirst();
     const today = tanggalHariIni(cfgBelum?.timezone || 'Asia/Jakarta');
@@ -1069,7 +1074,6 @@ router.get('/siswa/belum-hadir', async (req, res, next) => {
       select: {
         id: true,
         nama: true,
-        nis: true,
         kelas: {
           select: {
             id: true,
@@ -1084,7 +1088,6 @@ router.get('/siswa/belum-hadir', async (req, res, next) => {
     const result = siswaList.map(s => ({
       id: s.id,
       nama: s.nama,
-      nis: s.nis,
       kelas: s.kelas?.nama || '-',
       kelasId: s.kelas?.id || ''
     }));

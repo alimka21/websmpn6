@@ -46,6 +46,13 @@ Sistem presensi berbasis kiosk dengan camera face detection dan GPS location tra
 
 **File:** `src/pages/PresensiSiswaKiosk.tsx`
 
+### Kode Akses Kiosk Siswa (2026-12-26)
+- `GET /api/presensi/siswa/{recent,stats,belum-hadir,cari}` dan `POST /api/presensi/siswa` wajib header `X-Akses-siswa` (`wajibAkses('siswa')` di `server/lib/aksesDashboard.ts`), atau login admin/guru.
+- Token didapat dari `POST /api/presensi/verify-akses` dengan `jenis: 'siswa'`, berlaku 30 hari selama tab terbuka, dan hangus begitu kode diganti.
+- NIS tidak dikirim di daftar hadir/belum hadir, hanya di hasil pencarian siswa itu sendiri.
+- `GET /api/presensi/pengaturan` tetap publik, tetapi tidak lagi mengirim kode akses.
+- Kiosk guru: kode masih hanya diperiksa di browser.
+
 ### FR-003.3: Dashboard Presensi (Admin/Guru)
 - Lihat rekap harian/bulanan
 - Filter by kelas, tanggal range

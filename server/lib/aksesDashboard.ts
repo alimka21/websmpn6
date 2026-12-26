@@ -1,19 +1,23 @@
 // server/lib/aksesDashboard.ts
-// Kode akses untuk dashboard publik (kehadiran, potensi, tugas).
+// Kode akses untuk dashboard publik (kehadiran, potensi, tugas) dan kiosk presensi siswa.
 import { createHash } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from './prisma';
 
 const KODE_BAWAAN = '112233';
-const HEADER = 'x-akses-dashboard';
-// Kunci berbeda dari token login, supaya token dashboard tidak bisa dipakai sebagai token login
-const KUNCI = `${process.env.JWT_SECRET}:akses-dashboard`;
+export type JenisAkses = 'dashboard' | 'siswa';
+
+// Kiosk menyala berhari-hari di sekolah, jadi tokennya panjang. Keduanya hangus begitu kode diganti.
+const MASA_BERLAKU: Record<JenisAkses, 28800 | 2592000> = { dashboard: 28800, siswa: 2592000 }; // 8 jam, 30 hari
+
+// Kunci berbeda per jenis dan dari token login, supaya token tidak bisa saling dipertukarkan
+const kunci = (jenis: JenisAkses) => `${process.env.JWT_SECRET}:akses-${jenis}`;
 
 const tabelBelumAda = (err: any) =>
   err?.code === 'P2021' || /doesn'?t exist|does not exist/i.test(String(err?.message || ''));
 
-const sidik = (kode: string) => createHash('sha256').update(`${KUNCI}:${kode}`).digest('hex');
+const sidik = (jenis: JenisAkses, kode: string) => createHash('sha256').update(`${kunci(jenis)}:${kode}`).digest('hex');
 
 /** Kode yang berlaku. Memakai kode bawaan bila admin belum mengubahnya atau tabelnya belum dibuat. */
 export async function ambilKodeDashboard(): Promise<string> {
@@ -39,12 +43,18 @@ export async function simpanKodeDashboard(kode: string): Promise<void> {
   }
 }
 
-/** Token 8 jam. Ikut hangus begitu admin mengganti kode, karena membawa sidik kode saat dibuat. */
-export const buatTokenDashboard = (kode: string) =>
-  jwt.sign({ sidik: sidik(kode) }, KUNCI, { expiresIn: '8h' });
+/** Kode yang berlaku untuk jenis ini; null berarti admin belum mengaturnya. */
+const kodeBerlaku = async (jenis: JenisAkses): Promise<string | null> =>
+  jenis === 'dashboard'
+    ? ambilKodeDashboard()
+    : (await prisma.pengaturanPresensi.findFirst())?.kodeAksesSiswa || null;
 
-/** Loloskan admin/guru yang login (res.locals.staf = true) atau pemegang token kode akses. */
-export const wajibAksesDashboard = async (req: Request, res: Response, next: NextFunction) => {
+/** Token ikut hangus begitu admin mengganti kode, karena membawa sidik kode saat dibuat. */
+export const buatTokenAkses = (jenis: JenisAkses, kode: string) =>
+  jwt.sign({ sidik: sidik(jenis, kode) }, kunci(jenis), { expiresIn: MASA_BERLAKU[jenis] });
+
+/** Loloskan admin/guru yang login (res.locals.staf = true) atau pemegang token kode akses (header x-akses-<jenis>). */
+export const wajibAkses = (jenis: JenisAkses) => async (req: Request, res: Response, next: NextFunction) => {
   res.set('Cache-Control', 'private, no-store');
 
   const tokenLogin = req.cookies?.token || req.headers.authorization?.replace(/^Bearer /, '');
@@ -60,13 +70,14 @@ export const wajibAksesDashboard = async (req: Request, res: Response, next: Nex
 
   let isi: { sidik?: string };
   try {
-    isi = jwt.verify(String(req.headers[HEADER] || ''), KUNCI) as { sidik?: string };
+    isi = jwt.verify(String(req.headers[`x-akses-${jenis}`] || ''), kunci(jenis)) as { sidik?: string };
   } catch {
-    return res.status(401).json({ error: 'Masukkan kode akses untuk membuka dashboard' });
+    return res.status(401).json({ error: 'Masukkan kode akses untuk membuka halaman ini' });
   }
 
   try {
-    if (isi.sidik !== sidik(await ambilKodeDashboard())) {
+    const kode = await kodeBerlaku(jenis);
+    if (!kode || isi.sidik !== sidik(jenis, kode)) {
       return res.status(401).json({ error: 'Kode akses sudah diganti. Masukkan kode yang baru' });
     }
     next();

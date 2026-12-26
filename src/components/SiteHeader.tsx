@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
 } from './ui/dropdown-menu';
 import api from '../lib/api';
+import { simpanTokenAkses } from '../lib/aksesDashboard';
 import { useSiteConfig } from '../hooks/useSiteConfig';
 
 // id = id section di halaman depan
@@ -90,13 +91,15 @@ export default function SiteHeader() {
     }
     setAksesLoading(true);
     try {
-      await api.post('/api/presensi/verify-akses', { jenis: aksesModal.jenis, kode: kodeInput });
+      const r = await api.post('/api/presensi/verify-akses', { jenis: aksesModal.jenis, kode: kodeInput });
       if (aksesModal.jenis === 'lapor') {
         sessionStorage.setItem('lapor_ok', '1');
         setAksesModal({ open: false, jenis: null });
         navigate('/lapor');
       } else {
-        sessionStorage.setItem(`presensi_${aksesModal.jenis}_ok`, '1');
+        // Kiosk siswa diperiksa server lewat token; kiosk guru masih memakai penanda di browser
+        if (aksesModal.jenis === 'siswa') simpanTokenAkses('siswa', r.token);
+        else sessionStorage.setItem('presensi_guru_ok', '1');
         setAksesModal({ open: false, jenis: null });
         navigate(`/presensi/${aksesModal.jenis}`);
       }

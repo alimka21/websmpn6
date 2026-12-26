@@ -1,5 +1,5 @@
 // src/lib/api.ts
-import { headerDashboard, periksaAksesDashboard } from './aksesDashboard';
+import { headerAkses, periksaAkses } from './aksesDashboard';
 
 const API_BASE = import.meta.env.PROD
   ? (import.meta.env.VITE_API_URL as string) || ""
@@ -43,7 +43,7 @@ async function request<T = any>(
     // dengan header ini. Tidak ngubah API behavior — cuma signal "ini AJAX".
     "X-Requested-With": "XMLHttpRequest",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...headerDashboard(url),
+    ...headerAkses(url),
     ...options.headers,
   };
 
@@ -105,7 +105,7 @@ async function request<T = any>(
   }
 
   if (!res.ok) {
-    periksaAksesDashboard(url, res.status, data?.error || '');
+    periksaAkses(url, res.status, data?.error || '');
     throw new ApiError(
       data?.error || data || `Request failed (${res.status})`,
       res.status
@@ -134,7 +134,7 @@ async function requestBlob(
     "Content-Type": "application/json",
     "X-Requested-With": "XMLHttpRequest",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...headerDashboard(url),
+    ...headerAkses(url),
     ...options.headers,
   };
   const controller = new AbortController();
@@ -145,7 +145,7 @@ async function requestBlob(
       const text = await res.text();
       let pesan = text;
       try { pesan = JSON.parse(text)?.error || text; } catch {}
-      periksaAksesDashboard(url, res.status, pesan);
+      periksaAkses(url, res.status, pesan);
       throw new ApiError(pesan || `Request failed (${res.status})`, res.status);
     }
     return await res.blob();

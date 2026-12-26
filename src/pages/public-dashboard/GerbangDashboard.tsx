@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { KeyRound, Loader2 } from 'lucide-react';
 import api from '../../lib/api';
-import { ambilTokenDashboard, AKSES_DASHBOARD_HABIS, simpanTokenDashboard } from '../../lib/aksesDashboard';
+import { ambilTokenAkses, AKSES_HABIS, simpanTokenAkses, type DetailAksesHabis } from '../../lib/aksesDashboard';
 import { Memuat } from '../../components/PublicLayout';
 import { useAuthStore } from '../../store/authStore';
 import DashboardPublikLayout, { KARTU, KOLOM, LABEL, TOMBOL } from './DashboardPublikLayout';
@@ -14,7 +14,7 @@ import DashboardPublikLayout, { KARTU, KOLOM, LABEL, TOMBOL } from './DashboardP
 export default function GerbangDashboard() {
   const role         = useAuthStore(s => s.user?.role);
   const cekLogin     = useAuthStore(s => s.isLoading && !!s.token);
-  const [punyaKode, setPunyaKode] = useState(() => !!ambilTokenDashboard());
+  const [punyaKode, setPunyaKode] = useState(() => !!ambilTokenAkses('dashboard'));
   const [ditolak, setDitolak]     = useState(false);
   const [kode, setKode]         = useState('');
   const [error, setError]       = useState('');
@@ -23,12 +23,14 @@ export default function GerbangDashboard() {
   // Token habis atau kode diganti admin: minta kode lagi
   useEffect(() => {
     const tutup = (e: Event) => {
+      const { jenis, pesan } = (e as CustomEvent<DetailAksesHabis>).detail;
+      if (jenis !== 'dashboard') return;
       setPunyaKode(false);
       setDitolak(true);
-      setError((e as CustomEvent<string>).detail || '');
+      setError(pesan);
     };
-    window.addEventListener(AKSES_DASHBOARD_HABIS, tutup);
-    return () => window.removeEventListener(AKSES_DASHBOARD_HABIS, tutup);
+    window.addEventListener(AKSES_HABIS, tutup);
+    return () => window.removeEventListener(AKSES_HABIS, tutup);
   }, []);
 
   // Admin dan guru yang login tidak perlu kode, kecuali server menolak sesinya
@@ -42,7 +44,7 @@ export default function GerbangDashboard() {
     setError('');
     try {
       const r = await api.post<{ token: string }>('/api/presensi/verify-akses', { jenis: 'dashboard', kode });
-      simpanTokenDashboard(r.token);
+      simpanTokenAkses('dashboard', r.token);
       setKode('');
       setPunyaKode(true);
     } catch (err: any) {

@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle, Home, Clock, GraduationCap, IdCard, RefreshCw, Timer, User, LogIn } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { LogIn, Timer, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
-import { useSiteConfig } from '../hooks/useSiteConfig';
+import { ambilTokenAkses, AKSES_HABIS, type DetailAksesHabis } from '../lib/aksesDashboard';
+import { useJamServer } from '../hooks/useJamServer';
+import {
+  AngkaKiosk, BerhasilKiosk, INPUT_KIOSK, KioskLayout, KotakScan, Lencana, RekapKiosk, Strip, type StatusHadir,
+} from '../components/Kiosk';
 
 const RFID_SPEED_MS = 50;
 const RFID_MIN_LEN  = 4;
@@ -18,7 +22,6 @@ interface Siswa {
 interface SiswaRow {
   id: string;
   nama: string;
-  nis: string;
   kelas: string;
   kelasId: string;
   hadir: boolean;
@@ -35,20 +38,23 @@ interface KelasSummary {
 }
 
 export default function PresensiSiswaKiosk() {
-  const cfg = useSiteConfig();
-  const schoolName = cfg.namaSekolah || 'Portal Sekolah';
   const navigate = useNavigate();
+  const { sekarang, zona } = useJamServer();
+  const punyaAkses = !!ambilTokenAkses('siswa');
 
+  // Tanpa kode, atau kode baru saja diganti admin: buka modal kode di halaman depan
   useEffect(() => {
-    if (!sessionStorage.getItem('presensi_siswa_ok')) {
-      navigate('/', { replace: true });
-    }
+    const mintaKode = () => navigate('/', { replace: true, state: { akses: 'siswa' } });
+    if (!ambilTokenAkses('siswa')) { mintaKode(); return; }
+    const habis = (e: Event) => {
+      const { jenis, pesan } = (e as CustomEvent<DetailAksesHabis>).detail;
+      if (jenis !== 'siswa') return;
+      toast.error(pesan, { id: 'akses-kiosk' });
+      mintaKode();
+    };
+    window.addEventListener(AKSES_HABIS, habis);
+    return () => window.removeEventListener(AKSES_HABIS, habis);
   }, [navigate]);
-
-  // ── Waktu ─────────────────────────────────────────────────────────────────
-  const [currentTime, setCurrentTime] = useState(new Date());
-  const [serverOffset, setServerOffset] = useState(0);
-  const [presensiTZ, setPresensiTZ]     = useState('Asia/Makassar');
 
   // ── Input/Search state ────────────────────────────────────────────────────
   const [nis, setNis]             = useState('');
@@ -65,11 +71,12 @@ export default function PresensiSiswaKiosk() {
   const [belumHadirList, setBelumHadirList] = useState<SiswaRow[]>([]);
   const [kelasList, setKelasList]           = useState<KelasSummary[]>([]);
   const [totalSiswa, setTotalSiswa]         = useState(0);
-  const [loadingList, setLoadingList]       = useState(false);
+  const [loadingList, setLoadingList]       = useState(true);
+  const [errorList, setErrorList]           = useState('');
 
   // ── Filter ────────────────────────────────────────────────────────────────
   const [filterKelas, setFilterKelas]   = useState<string>('ALL');
-  const [filterStatus, setFilterStatus] = useState<'semua' | 'hadir' | 'belum_hadir'>('semua');
+  const [filterStatus, setFilterStatus] = useState<StatusHadir>('semua');
 
   // ── RFID refs ─────────────────────────────────────────────────────────────
   const inputRef       = useRef<HTMLInputElement>(null);
@@ -77,19 +84,10 @@ export default function PresensiSiswaKiosk() {
   const rfidSpeedRef   = useRef<number>(0);
   const isRfidModeRef  = useRef<boolean>(false);
 
-  // ── Sinkronisasi waktu server ─────────────────────────────────────────────
-  useEffect(() => {
-    api.get('/api/presensi/server-time').then((d: any) => {
-      if (d?.timestamp) setServerOffset(d.timestamp - Date.now());
-      if (d?.timezone)  setPresensiTZ(d.timezone);
-    }).catch(() => {});
-    const timer = setInterval(() => setCurrentTime(new Date(Date.now() + serverOffset)), 1000);
-    return () => clearInterval(timer);
-  }, [serverOffset]);
-
   // ── Load semua data (hadir + belum + kelas) ───────────────────────────────
   const loadAllData = useCallback(async () => {
     setLoadingList(true);
+    setErrorList('');
     try {
       const [recentData, statsData, belumData] = await Promise.all([
         api.get('/api/presensi/siswa/recent?limit=500'),
@@ -100,7 +98,6 @@ export default function PresensiSiswaKiosk() {
       setHadirList((recentData as any[]).map(a => ({
         id:             a.id,
         nama:           a.nama,
-        nis:            a.nis,
         kelas:          a.kelas,
         kelasId:        a.kelasId,
         hadir:          true,
@@ -112,7 +109,6 @@ export default function PresensiSiswaKiosk() {
       setBelumHadirList((belumData as any[]).map(s => ({
         id:      s.id,
         nama:    s.nama,
-        nis:     s.nis,
         kelas:   s.kelas,
         kelasId: s.kelasId,
         hadir:   false,
@@ -120,17 +116,18 @@ export default function PresensiSiswaKiosk() {
 
       setKelasList(statsData.kelasSummary || []);
       setTotalSiswa(statsData.totalSiswa || 0);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setErrorList(err?.message || 'Gagal memuat rekap presensi');
     } finally {
       setLoadingList(false);
     }
   }, []);
 
   useEffect(() => {
+    if (!punyaAkses) return;
     loadAllData();
     inputRef.current?.focus();
-  }, [loadAllData]);
+  }, [loadAllData, punyaAkses]);
 
   // ── Stats turunan ─────────────────────────────────────────────────────────
   const hadirCount = hadirList.length;
@@ -161,7 +158,7 @@ export default function PresensiSiswaKiosk() {
       setSuccessData({
         nama:  siswaData.nama,
         kelas: siswaData.kelas,
-        time:  serverTs.toLocaleTimeString('id-ID', { timeZone: presensiTZ, hour: '2-digit', minute: '2-digit' }),
+        time:  serverTs.toLocaleTimeString('id-ID', { timeZone: zona, hour: '2-digit', minute: '2-digit' }),
       });
       setShowSuccess(true);
       setSiswa(null);
@@ -178,7 +175,7 @@ export default function PresensiSiswaKiosk() {
     } finally {
       setSubmitting(false);
     }
-  }, [presensiTZ, loadAllData]);
+  }, [zona, loadAllData]);
 
   // ── Cari siswa ────────────────────────────────────────────────────────────
   const handleSearch = useCallback(async (e?: React.FormEvent) => {
@@ -234,304 +231,108 @@ export default function PresensiSiswaKiosk() {
     return () => clearTimeout(timer);
   }, [nis, siswa, loading, handleSearch]);
 
+  // Input nonaktif selama memproses sehingga fokusnya lepas; kembalikan supaya kartu berikutnya terbaca
+  useEffect(() => {
+    if (!loading && !submitting) inputRef.current?.focus();
+  }, [loading, submitting]);
+
+  if (!punyaAkses) return null;
+
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#f8fafc] font-[Inter]">
-
-      {/* ── Header ── */}
-      <header className="bg-white border-b border-[#e2e8f0] px-6 py-4 shadow-sm">
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {cfg.logoUrl ? (
-              <img src={cfg.logoUrl} alt={schoolName} className="h-12 w-12 object-contain rounded-lg" />
-            ) : (
-              <div className="h-12 w-12 bg-[#1e40af] rounded-lg flex items-center justify-center text-white">
-                <GraduationCap className="w-7 h-7" />
-              </div>
-            )}
-            <div>
-              <h1 className="text-lg font-semibold text-[#0f172a]">{schoolName}</h1>
-              <p className="text-xs text-[#64748b] uppercase tracking-wider font-medium">Presensi Siswa</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-6">
-            <div className="text-right">
-              <div className="text-2xl font-bold text-[#1e40af] tabular-nums leading-tight">
-                {currentTime.toLocaleTimeString('id-ID', { timeZone: presensiTZ, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </div>
-              <div className="text-xs text-[#64748b]">
-                {currentTime.toLocaleDateString('id-ID', { timeZone: presensiTZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              </div>
-            </div>
-            <Link to="/" className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#e2e8f0] text-[#1e40af] hover:bg-[#f8fafc] transition-all">
-              <Home className="w-5 h-5" />
-              <span className="font-medium text-sm">Beranda</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Stats Bar ── */}
-      <div className="bg-white border-b border-[#e2e8f0] px-6 py-3">
-        <div className="max-w-[1400px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5 text-sm text-[#64748b]">
-              <User className="w-4 h-4" />
-              <span>Total Siswa: <span className="font-semibold text-[#0f172a]">{totalSiswa}</span></span>
-            </div>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-              {hadirCount} Hadir
-            </span>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-              {belumCount} Belum Hadir
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-[#1e40af] font-semibold text-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1e40af] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1e40af]" />
-            </span>
-            <span>LIVE</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Success Modal ── */}
+    <KioskLayout judul="Presensi Siswa" sekarang={sekarang} zona={zona}>
       {showSuccess && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-8">
-          <div className="bg-white rounded-2xl p-10 max-w-md w-full text-center shadow-2xl animate-in fade-in zoom-in duration-300">
-            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-6 mx-auto">
-              <CheckCircle className="w-12 h-12" />
-            </div>
-            <h2 className="text-3xl font-bold text-[#0f172a] mb-3">Selamat Datang!</h2>
-            <p className="mb-2">
-              <span className="font-semibold text-xl text-[#1e40af]">{successData.nama}</span>
-            </p>
-            <p className="text-sm text-[#64748b] mb-4">{successData.kelas}</p>
-            <div className="inline-flex items-center gap-3 px-6 py-3 bg-[#dde1ff] rounded-lg">
-              <Clock className="w-5 h-5 text-[#1e40af]" />
-              <span className="font-bold text-xl text-[#1e40af]">{successData.time}</span>
-            </div>
-          </div>
-        </div>
+        <BerhasilKiosk judul="Selamat Datang!" nama={successData.nama} keterangan={`Kelas ${successData.kelas}`} jam={successData.time} />
       )}
 
-      <main className="max-w-[1400px] mx-auto px-6 py-8 space-y-6">
+      <KotakScan nomor="NIS">
+        <form onSubmit={handleSearch}>
+          <input
+            ref={inputRef}
+            type="text"
+            value={nis}
+            onChange={handleNisChange}
+            onKeyPress={handleKeyPress}
+            aria-label="NIS atau kode RFID"
+            autoComplete="off"
+            placeholder="NIS atau Kode RFID..."
+            className={INPUT_KIOSK}
+            disabled={loading || submitting}
+          />
+        </form>
 
-        {/* ── Kotak Scan — tengah ── */}
-        <div className="flex justify-center">
-          <div className="w-full max-w-[560px] bg-white rounded-3xl p-8 shadow-[0px_4px_20px_rgba(0,0,0,0.06)] border border-[#e2e8f0] space-y-5">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 border-2 border-dashed border-[#c4c5d5] rounded-xl flex items-center justify-center bg-[#f8fafc] flex-shrink-0">
-                <IdCard className="w-6 h-6 text-[#64748b]" />
-              </div>
+        {siswa ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-navy-50 p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy-700 text-white"><User className="h-5 w-5" /></span>
               <div>
-                <h2 className="font-bold text-[#0f172a]">Scan RFID atau Masukkan NIS</h2>
-                <p className="text-xs text-[#64748b]">Tempelkan kartu ke scanner, atau ketik NIS lalu Enter.</p>
+                <p className="font-semibold text-ink">{siswa.nama}</p>
+                <p className="text-sm text-ink/60">Kelas {siswa.kelas} · NIS {siswa.nis}</p>
               </div>
             </div>
-
-            <form onSubmit={handleSearch}>
-              <input
-                ref={inputRef}
-                type="text"
-                value={nis}
-                onChange={handleNisChange}
-                onKeyPress={handleKeyPress}
-                placeholder="NIS atau Kode RFID..."
-                className="w-full px-5 py-3.5 text-lg text-center border-2 border-[#e2e8f0] bg-white rounded-xl focus:border-[#1e40af] focus:ring-4 focus:ring-[#1e40af]/10 outline-none transition-all placeholder:text-[#c4c5d5] disabled:bg-[#f8fafc]"
-                disabled={loading || submitting}
-              />
-            </form>
-
-            {siswa ? (
-              <div className="space-y-3">
-                <div className="bg-[#dde1ff] border border-[#1e40af]/20 rounded-xl p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 bg-[#1e40af] rounded-full flex items-center justify-center text-white flex-shrink-0">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-[#0f172a]">{siswa.nama}</div>
-                    <div className="text-xs text-[#64748b]">{siswa.kelas} • NIS: {siswa.nis}</div>
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleSubmit(siswa)}
-                  disabled={submitting}
-                  className="w-full py-3 bg-[#1e40af] text-white rounded-xl hover:bg-[#1e3a8a] disabled:opacity-50 font-semibold transition-all"
-                >
-                  {submitting ? 'Menyimpan...' : 'Absen Sekarang'}
-                </button>
-              </div>
-            ) : (
-              <p className="text-xs text-center text-[#94a3b8] flex items-center justify-center gap-1.5">
-                <LogIn className="w-3.5 h-3.5" />
-                Tap kartu RFID atau ketik NIS lalu tekan Enter
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={() => handleSubmit(siswa)}
+              disabled={submitting}
+              className="w-full rounded-full bg-navy-700 py-3.5 font-semibold text-white transition hover:bg-navy-900 disabled:opacity-50"
+            >
+              {submitting ? 'Menyimpan...' : 'Absen Sekarang'}
+            </button>
           </div>
-        </div>
+        ) : loading || submitting ? (
+          <p className="text-center text-sm text-ink/60" role="status">Memproses...</p>
+        ) : null}
+      </KotakScan>
 
-        {/* ── Statistik di bawah kotak scan ── */}
-        <div className="grid grid-cols-3 gap-4 max-w-[560px] mx-auto">
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-[#e2e8f0]">
-            <div className="text-3xl font-bold text-green-600">{hadirCount}</div>
-            <div className="text-xs text-[#64748b] font-semibold uppercase mt-1">Hadir</div>
-          </div>
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-[#e2e8f0]">
-            <div className="text-3xl font-bold text-red-500">{belumCount}</div>
-            <div className="text-xs text-[#64748b] font-semibold uppercase mt-1">Belum Hadir</div>
-          </div>
-          <div className="bg-white rounded-2xl p-4 text-center shadow-sm border border-[#e2e8f0]">
-            <div className="text-3xl font-bold text-[#1e40af]">{totalSiswa}</div>
-            <div className="text-xs text-[#64748b] font-semibold uppercase mt-1">Total Siswa</div>
-          </div>
-        </div>
+      <AngkaKiosk hadir={hadirCount} belum={belumCount} total={totalSiswa} sebutan="Siswa" />
 
-        {/* ── Tabel Rekap ── */}
-        <section className="bg-white rounded-2xl shadow-[0px_4px_20px_rgba(0,0,0,0.04)] border border-[#e2e8f0] overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#f1f5f9] flex items-center justify-between gap-4 flex-wrap">
-            <h3 className="text-base font-bold text-[#0f172a]">Rekap Presensi Siswa Hari Ini</h3>
-            <div className="flex items-center gap-3 flex-wrap">
-
-              {/* Filter Kelas */}
-              <select
-                value={filterKelas}
-                onChange={e => setFilterKelas(e.target.value)}
-                className="px-3 py-1.5 text-xs font-semibold border border-[#e2e8f0] rounded-lg bg-white text-[#0f172a] focus:border-[#1e40af] outline-none"
-              >
-                <option value="ALL">Semua Kelas</option>
-                {kelasList.map(k => (
-                  <option key={k.id} value={k.id}>{k.nama} ({k.hadirCount}/{k.totalSiswa})</option>
-                ))}
-              </select>
-
-              {/* Filter Status */}
-              <div className="flex rounded-lg border border-[#e2e8f0] overflow-hidden text-xs font-semibold">
-                {([
-                  { key: 'semua',       label: `Semua (${displayTotal})` },
-                  { key: 'hadir',       label: `Hadir (${displayHadir})` },
-                  { key: 'belum_hadir', label: `Belum Hadir (${displayBelum})` },
-                ] as const).map(opt => (
-                  <button
-                    key={opt.key}
-                    onClick={() => setFilterStatus(opt.key)}
-                    className={`px-3 py-1.5 transition-colors ${
-                      filterStatus === opt.key
-                        ? opt.key === 'belum_hadir' ? 'bg-red-500 text-white'
-                          : opt.key === 'hadir'     ? 'bg-green-500 text-white'
-                          :                           'bg-[#1e40af] text-white'
-                        : 'bg-white text-[#64748b] hover:bg-[#f8fafc]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                onClick={loadAllData}
-                disabled={loadingList}
-                className="flex items-center gap-1.5 text-xs text-[#1e40af] hover:text-[#1e3a8a] disabled:opacity-50 transition-colors"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm table-fixed">
-              <colgroup>
-                <col className="w-10" />
-                <col className="w-64" />
-                <col className="w-32" />
-                <col className="w-28" />
-                <col className="w-36" />
-                <col className="w-28" />
-              </colgroup>
-              <thead>
-                <tr className="bg-[#f8fafc] border-b border-[#e2e8f0]">
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">No</th>
-                  <th className="px-4 py-3 text-left   text-xs font-semibold text-[#64748b] uppercase tracking-wide">Nama Siswa</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">Kelas</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">Jam Masuk</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">Keterlambatan</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f1f5f9]">
-                {loadingList ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-[#64748b]">
-                      <div className="flex items-center justify-center gap-2">
-                        <div className="w-4 h-4 border-2 border-[#1e40af]/30 border-t-[#1e40af] rounded-full animate-spin" />
-                        <span className="text-sm">Memuat data...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : filteredRows.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-[#64748b]">
-                      <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                      <p className="text-sm">
-                        {filterStatus === 'hadir'       ? 'Belum ada siswa yang hadir' :
-                         filterStatus === 'belum_hadir' ? 'Semua siswa sudah hadir' :
-                         'Tidak ada data siswa'}
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRows.map((row, idx) => (
-                    <tr key={row.id} className={`hover:bg-[#f8fafc] transition-colors ${!row.hadir ? 'opacity-60' : ''}`}>
-                      <td className="px-4 py-3 text-center text-xs text-[#64748b]">{idx + 1}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${row.hadir ? 'bg-[#dde1ff]' : 'bg-red-50'}`}>
-                            <GraduationCap className={`w-4 h-4 ${row.hadir ? 'text-[#1e40af]' : 'text-red-400'}`} />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-medium text-[#0f172a] truncate">{row.nama}</div>
-                            <div className="text-xs text-[#64748b]">NIS: {row.nis}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-center text-xs text-[#64748b] font-medium">{row.kelas}</td>
-                      <td className="px-4 py-3 text-center">
-                        {row.waktu
-                          ? <span className="font-semibold text-green-700">{row.waktu}</span>
-                          : <span className="text-[#c4c5d5]">—</span>}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        {row.hadir ? (
-                          row.keterlambatan && row.keterlambatan > 0
-                            ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-                                <Timer className="w-3 h-3" />{row.keterlambatan} menit
-                              </span>
-                            : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Tepat Waktu</span>
-                        ) : <span className="text-[#c4c5d5]">—</span>}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        {row.hadir
-                          ? <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700"><LogIn className="w-3 h-3" />Hadir</span>
-                          : <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Belum Hadir</span>}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {allRows.length > 0 && (
-            <div className="px-6 py-3 border-t border-[#f1f5f9] bg-[#f8fafc] flex items-center gap-4 text-xs text-[#64748b]">
-              <span>Total: <strong className="text-[#0f172a]">{totalSiswa}</strong> siswa</span>
-              <span className="text-green-600 font-semibold">{hadirCount} hadir</span>
-              <span className="text-red-600 font-semibold">{belumCount} belum hadir</span>
-            </div>
-          )}
-        </section>
-      </main>
-    </div>
+      <RekapKiosk
+        judul="Rekap Presensi Siswa Hari Ini"
+        status={filterStatus}
+        onStatus={setFilterStatus}
+        jumlah={{ semua: displayTotal, hadir: displayHadir, belum_hadir: displayBelum }}
+        memuat={loadingList}
+        error={errorList}
+        onMuat={loadAllData}
+        kolom={['No', 'Nama Siswa', 'Kelas', 'Jam Masuk', 'Keterlambatan', 'Status']}
+        kosong={filteredRows.length > 0 ? null
+          : filterStatus === 'hadir'       ? 'Belum ada siswa yang hadir'
+          : filterStatus === 'belum_hadir' ? 'Semua siswa sudah hadir'
+          : 'Tidak ada data siswa'}
+        filter={
+          <select
+            value={filterKelas}
+            onChange={e => setFilterKelas(e.target.value)}
+            aria-label="Filter kelas"
+            className="rounded-full border border-bone-300 bg-white px-3 py-2 text-xs font-semibold text-ink outline-none focus:border-navy-700"
+          >
+            <option value="ALL">Semua Kelas</option>
+            {kelasList.map(k => (
+              <option key={k.id} value={k.id}>{k.nama} ({k.hadirCount}/{k.totalSiswa})</option>
+            ))}
+          </select>
+        }
+      >
+        {filteredRows.map((row, idx) => (
+          <tr key={row.id} className="transition-colors hover:bg-bone-50">
+            <td className="px-4 py-3 text-center text-xs text-ink/60">{idx + 1}</td>
+            <td className="px-4 py-3 font-semibold text-ink">{row.nama}</td>
+            <td className="px-4 py-3 text-center text-ink/70">{row.kelas}</td>
+            <td className="px-4 py-3 text-center">{row.waktu ? <span className="font-semibold tabular-nums text-ink">{row.waktu}</span> : <Strip />}</td>
+            <td className="px-4 py-3 text-center">
+              {!row.hadir ? <Strip />
+                : row.keterlambatan && row.keterlambatan > 0
+                ? <Lencana warna="merah"><Timer className="h-3 w-3" />{row.keterlambatan} menit</Lencana>
+                : <Lencana warna="hijau">Tepat Waktu</Lencana>}
+            </td>
+            <td className="px-4 py-3 text-center">
+              {row.hadir
+                ? <Lencana warna="hijau"><LogIn className="h-3 w-3" />Hadir</Lencana>
+                : <Lencana warna="merah">Belum Hadir</Lencana>}
+            </td>
+          </tr>
+        ))}
+      </RekapKiosk>
+    </KioskLayout>
   );
 }

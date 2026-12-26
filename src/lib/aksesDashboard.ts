@@ -1,21 +1,32 @@
-// Token kode akses dashboard publik. Berlaku selama tab browser terbuka, paling lama 8 jam.
-const KUNCI = 'akses_dashboard';
-export const AKSES_DASHBOARD_HABIS = 'akses-dashboard-habis';
+// Token kode akses untuk dashboard publik dan kiosk presensi siswa. Hilang saat tab browser ditutup.
+type JenisAkses = 'dashboard' | 'siswa';
 
-export const ambilTokenDashboard = () => sessionStorage.getItem(KUNCI);
-export const simpanTokenDashboard = (token: string) => sessionStorage.setItem(KUNCI, token);
+const AWALAN: Record<JenisAkses, string> = {
+  dashboard: '/api/dashboard/',
+  siswa:     '/api/presensi/siswa',
+};
+const kunci = (jenis: JenisAkses) => `akses_${jenis}`;
 
-const untukDashboard = (url: string) => url.startsWith('/api/dashboard/');
+export const AKSES_HABIS = 'akses-habis';
+export interface DetailAksesHabis { jenis: JenisAkses; pesan: string }
 
-/** Header tambahan, hanya untuk endpoint dashboard publik. */
-export function headerDashboard(url: string): Record<string, string> {
-  const token = untukDashboard(url) ? ambilTokenDashboard() : null;
-  return token ? { 'X-Akses-Dashboard': token } : {};
+export const ambilTokenAkses  = (jenis: JenisAkses) => sessionStorage.getItem(kunci(jenis));
+export const simpanTokenAkses = (jenis: JenisAkses, token: string) => sessionStorage.setItem(kunci(jenis), token);
+
+const jenisDari = (url: string) =>
+  (Object.keys(AWALAN) as JenisAkses[]).find(j => url.startsWith(AWALAN[j]));
+
+/** Header tambahan, hanya untuk endpoint yang dilindungi kode akses. */
+export function headerAkses(url: string): Record<string, string> {
+  const jenis = jenisDari(url);
+  const token = jenis && ambilTokenAkses(jenis);
+  return token ? { [`X-Akses-${jenis}`]: token } : {};
 }
 
-/** Dipanggil api.ts saat permintaan gagal: 401 dari dashboard berarti kode harus diisi ulang. */
-export function periksaAksesDashboard(url: string, status: number, pesan: string) {
-  if (status !== 401 || !untukDashboard(url)) return;
-  sessionStorage.removeItem(KUNCI);
-  window.dispatchEvent(new CustomEvent(AKSES_DASHBOARD_HABIS, { detail: pesan }));
+/** Dipanggil api.ts saat permintaan gagal: 401 berarti kode harus diisi ulang. */
+export function periksaAkses(url: string, status: number, pesan: string) {
+  const jenis = jenisDari(url);
+  if (status !== 401 || !jenis) return;
+  sessionStorage.removeItem(kunci(jenis));
+  window.dispatchEvent(new CustomEvent<DetailAksesHabis>(AKSES_HABIS, { detail: { jenis, pesan } }));
 }

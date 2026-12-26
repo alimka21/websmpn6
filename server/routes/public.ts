@@ -5,7 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma';
 import { withCache, invalidateByPrefix } from '../lib/cache';
-import { ambilKodeDashboard, buatTokenDashboard, wajibAksesDashboard } from '../lib/aksesDashboard';
+import { ambilKodeDashboard, buatTokenAkses, wajibAkses } from '../lib/aksesDashboard';
 
 // Upload bukti laporan potensi (publik, no auth)
 const uploadsBase   = path.dirname(process.env.UPLOAD_PATH || path.join(__dirname, '../../uploads/berita'));
@@ -404,7 +404,7 @@ router.get('/kelas', async (_req, res, next) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Semua /dashboard/* butuh kode akses, atau login admin/guru
-router.use('/dashboard', wajibAksesDashboard);
+router.use('/dashboard', wajibAkses('dashboard'));
 
 router.get('/dashboard/kehadiran', async (req, res, next) => {
   try {
@@ -701,7 +701,7 @@ router.post('/presensi/verify-akses', async (req, res, next) => {
     if (jenis === 'dashboard') {
       const kodeDashboard = await ambilKodeDashboard();
       if (String(kode).trim() !== kodeDashboard) return res.status(403).json({ error: 'Kode akses salah' });
-      return res.json({ valid: true, token: buatTokenDashboard(kodeDashboard) });
+      return res.json({ valid: true, token: buatTokenAkses('dashboard', kodeDashboard) });
     }
     if (jenis !== 'guru' && jenis !== 'siswa' && jenis !== 'lapor') {
       return res.status(400).json({ error: 'Jenis harus guru, siswa, lapor, atau dashboard' });
@@ -721,7 +721,7 @@ router.post('/presensi/verify-akses', async (req, res, next) => {
       return res.status(403).json({ error: 'Kode akses salah' });
     }
 
-    res.json({ valid: true });
+    res.json({ valid: true, ...(jenis === 'siswa' ? { token: buatTokenAkses('siswa', kodeTarget) } : {}) });
   } catch (error) {
     next(error);
   }
