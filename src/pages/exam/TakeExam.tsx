@@ -90,7 +90,7 @@ export default function TakeExam() {
   }, []);
 
   const bersihkanLokal = () => {
-    ['timer', 'ans', 'text', 'flags', 'soal_order', 'opsi_order', 'masuk'].forEach(k => localStorage.removeItem(`exam_${k}_${sessionId}`));
+    ['timer', 'ans', 'text', 'flags', 'soal_order', 'opsi_order', 'masuk', 'tertunda'].forEach(k => localStorage.removeItem(`exam_${k}_${sessionId}`));
     localStorage.removeItem(`vq_${sessionId}`);
   };
 
@@ -212,10 +212,18 @@ export default function TakeExam() {
     if (sessionId) fetchSession();
   }, [sessionId, navigate]);
 
+  const sedangKirimRef = React.useRef(false);
+  const terpasangRef = React.useRef(true);
+  const prosesKirimRef = React.useRef<Promise<void> | null>(null);
+  const ulangKirimRef = React.useRef<NodeJS.Timeout | undefined>(undefined);
+  const kirimTertundaRef = React.useRef<() => Promise<void>>(async () => {});
+
   const statusTab = useSatuTab(sessionId ? `ujian-${sessionId}` : '');
 
   /** Kirim semua jawaban yang tersimpan di perangkat ini. */
   const kirimSemuaJawaban = async () => {
+    // Tunggu kiriman yang sedang berjalan, supaya isi lamanya tidak menimpa jawaban terakhir.
+    await Promise.race([prosesKirimRef.current, new Promise(resolve => setTimeout(resolve, 2000))]);
     const answers: Record<string, string[]> = JSON.parse(localStorage.getItem(`exam_ans_${sessionId}`) || '{}');
     const textAnswers: Record<string, string> = JSON.parse(localStorage.getItem(`exam_text_${sessionId}`) || '{}');
     const ada = Object.values(answers).some(ids => ids?.length > 0) || Object.values(textAnswers).some(t => t?.trim());
@@ -261,35 +269,75 @@ export default function TakeExam() {
     onExpire: () => { if (sessionData && statusTab === 'aktif') submitExam('timeout'); },
   });
 
-  const saveAnswerToServer = useDebounce(async (soalId: string, opsiIds: string[]) => {
-    if (!sessionId) return;
-    setSaveStatus('saving');
-    try {
-      await api.post(`/api/siswa/sesi/${sessionId}/jawab`, { soalId, opsiIds });
-      setSaveStatus('saved');
-      setTimeout(() => setSaveStatus(prev => prev === 'saved' ? 'idle' : prev), 2000);
-    } catch (err: any) {
-      setSaveStatus('error');
-      // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
-      if (err?.status === 409) submitExam('timeout');
-      if (err?.status === 423) pindahPerangkat();
-    }
-  }, 500);
+  // ── Antrean jawaban ─────────────────────────────────────
+  // Soal yang jawabannya belum diterima server. Disimpan di perangkat supaya tetap terkirim
+  // setelah halaman dimuat ulang. Kiriman berjalan satu per satu agar tidak saling menimpa.
+  const kunciTertunda = `exam_tertunda_${sessionId}`;
+  const bacaTertunda = (): string[] => JSON.parse(localStorage.getItem(kunciTertunda) || '[]');
+  const tandaiTertunda = (soalId: string) =>
+    localStorage.setItem(kunciTertunda, JSON.stringify([...new Set([...bacaTertunda(), soalId])]));
 
-  const saveTextAnswerToServer = useDebounce(async (soalId: string, teks: string) => {
-    if (!sessionId) return;
-    setSaveStatus('saving');
-    try {
-      await api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, { answers: {}, textAnswers: { [soalId]: teks } });
+  const isiJawaban = (ids: string[]) => {
+    const ans = JSON.parse(localStorage.getItem(`exam_ans_${sessionId}`) || '{}');
+    const teks = JSON.parse(localStorage.getItem(`exam_text_${sessionId}`) || '{}');
+    return ids.map(id => ({ id, opsi: ans[id] as string[] | undefined, teks: teks[id] as string | undefined }));
+  };
+
+  const kirimTertunda = async (): Promise<void> => {
+    if (!sessionId || !terpasangRef.current || sedangKirimRef.current || prosesKirimRef.current) return;
+    if (bacaTertunda().length === 0) return;
+    clearTimeout(ulangKirimRef.current);
+
+    const proses = async () => {
+      // Saat mengulang, tanda gagal dibiarkan sampai benar-benar berhasil.
+      setSaveStatus(prev => prev === 'error' ? prev : 'saving');
+      while (terpasangRef.current && !sedangKirimRef.current) {
+        const kiriman = isiJawaban(bacaTertunda());
+        if (kiriman.length === 0) break;
+        await api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, {
+          answers: Object.fromEntries(kiriman.filter(k => k.opsi).map(k => [k.id, k.opsi])),
+          textAnswers: Object.fromEntries(kiriman.filter(k => k.teks !== undefined).map(k => [k.id, k.teks])),
+        });
+        if (!terpasangRef.current) return;
+        // Jawaban yang diubah selama pengiriman tetap di antrean.
+        const kini = new Map(isiJawaban(kiriman.map(k => k.id)).map(k => [k.id, JSON.stringify(k)]));
+        const beres = new Set(kiriman.filter(k => kini.get(k.id) === JSON.stringify(k)).map(k => k.id));
+        localStorage.setItem(kunciTertunda, JSON.stringify(bacaTertunda().filter(id => !beres.has(id))));
+      }
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus(prev => prev === 'saved' ? 'idle' : prev), 2000);
-    } catch (err: any) {
-      setSaveStatus('error');
-      // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
-      if (err?.status === 409) submitExam('timeout');
-      if (err?.status === 423) pindahPerangkat();
-    }
-  }, 800);
+    };
+
+    let galat: any = null;
+    prosesKirimRef.current = proses().catch(err => { galat = err ?? new Error('Gagal menyimpan'); });
+    await prosesKirimRef.current;
+    prosesKirimRef.current = null;
+    if (!galat || !terpasangRef.current) return;
+
+    setSaveStatus('error');
+    // 409: server sudah menutup sesi ini (waktu habis atau dihentikan).
+    if (galat.status === 409) { submitExam('timeout'); return; }
+    if (galat.status === 423) { pindahPerangkat(); return; }
+    // Jeda acak supaya satu kelas tidak mengirim ulang bersamaan.
+    ulangKirimRef.current = setTimeout(() => kirimTertundaRef.current(), 5000 + Math.random() * 3000);
+  };
+  kirimTertundaRef.current = kirimTertunda;
+
+  const simpanPilihan = useDebounce(() => { kirimTertundaRef.current(); }, 500);
+  const simpanTeks = useDebounce(() => { kirimTertundaRef.current(); }, 800);
+
+  useEffect(() => {
+    terpasangRef.current = true;
+    return () => { terpasangRef.current = false; clearTimeout(ulangKirimRef.current); };
+  }, []);
+
+  // Kirim sisa antrean saat ujian dibuka lagi atau internet tersambung kembali.
+  const siapKirim = !!sessionData && statusTab === 'aktif' && !perangkatLain;
+  useEffect(() => {
+    if (!siapKirim || !isOnline) return;
+    const id = setTimeout(() => kirimTertundaRef.current(), Math.random() * 2000);
+    return () => clearTimeout(id);
+  }, [siapKirim, isOnline]);
 
   useEffect(() => {
     const on = () => setIsOnline(true);
@@ -311,7 +359,8 @@ export default function TakeExam() {
         : [opsiId];
       const nextAnswers = { ...prev, [currentSoal.id]: newAns };
       localStorage.setItem(`exam_ans_${sessionId}`, JSON.stringify(nextAnswers));
-      saveAnswerToServer(currentSoal.id, newAns);
+      tandaiTertunda(currentSoal.id);
+      simpanPilihan();
       return nextAnswers;
     });
   };
@@ -320,7 +369,8 @@ export default function TakeExam() {
     setTextAnswers(prev => {
       const next = { ...prev, [soalId]: teks };
       localStorage.setItem(`exam_text_${sessionId}`, JSON.stringify(next));
-      saveTextAnswerToServer(soalId, teks);
+      tandaiTertunda(soalId);
+      simpanTeks();
       return next;
     });
   };
@@ -335,7 +385,6 @@ export default function TakeExam() {
     });
   };
 
-  const sedangKirimRef = React.useRef(false);
   const submitExam = async (reason: string = 'manual') => {
     if (!sessionId || sedangKirimRef.current) return;
     sedangKirimRef.current = true;
@@ -370,6 +419,7 @@ export default function TakeExam() {
       }
       toast.error(err.message || 'Gagal mengumpulkan ujian. Silakan coba lagi.');
       setIsSubmitting(false);
+      kirimTertundaRef.current();
     }
   };
 
@@ -587,7 +637,7 @@ export default function TakeExam() {
         <div role="alert" className="sm:hidden flex items-start gap-2.5 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-sm text-amber-900 shrink-0 z-20">
           {isOnline ? <CloudOff className="w-4 h-4 mt-0.5 shrink-0" /> : <WifiOff className="w-4 h-4 mt-0.5 shrink-0" />}
           <p>
-            <strong>{isOnline ? 'Belum tersimpan.' : 'Offline.'}</strong> Jawaban terakhir mungkin belum terkirim, tetapi tetap ada di perangkat ini. Periksa koneksi internet.
+            <strong>{isOnline ? 'Belum tersimpan.' : 'Offline.'}</strong> Jawaban tetap ada di perangkat ini dan dikirim ulang otomatis. Periksa koneksi internet.
           </p>
         </div>
       )}

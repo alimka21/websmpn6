@@ -183,3 +183,9 @@ SISWA:
 - Jawaban auto-save dengan debounce 500ms (prevent spam API)
 - Nilai PG otomatis dihitung, Essay perlu penilaian manual guru
 - Acak soal menggunakan seed dari sessionId (konsisten per siswa)
+
+## Kirim Ulang Jawaban
+- Soal yang jawabannya belum diterima server dicatat di `exam_tertunda_<sesiId>` (localStorage), jadi tetap terkirim setelah halaman dimuat ulang.
+- Pengiriman lewat `POST /api/siswa/sesi/:id/jawab-batch`, satu per satu, supaya isi lama tidak menimpa isi baru.
+- Gagal terkirim: diulang otomatis setiap 5 sampai 8 detik, dan dalam 2 detik setelah internet tersambung kembali. Jedanya acak supaya satu kelas tidak mengirim bersamaan.
+- Pengulangan hanya berjalan selama halaman ujian terbuka.
