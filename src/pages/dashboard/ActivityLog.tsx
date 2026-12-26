@@ -28,27 +28,27 @@ const TYPE_CONFIG: Record<ActivityType, {
 }> = {
   ujian_selesai: {
     icon: ClipboardCheck,
-    iconBg: 'bg-primary/10',
+    iconBg: 'bg-navy-50',
     iconText: 'text-primary',
     label: 'Ujian Selesai',
   },
   ujian_baru: {
     icon: BookOpen,
-    iconBg: 'bg-tertiary-fixed',
-    iconText: 'text-on-tertiary-fixed',
+    iconBg: 'bg-amber-50',
+    iconText: 'text-amber-900',
     label: 'Ujian Baru',
   },
   presensi_guru: {
     icon: ClipboardCheck,
-    iconBg: 'bg-secondary-container/40',
-    iconText: 'text-on-secondary-container',
+    iconBg: 'bg-green-50',
+    iconText: 'text-green-700',
     label: 'Presensi',
   },
 };
 
 const ROLE_CONFIG: Record<ActorRole, { icon: React.ElementType; label: string; badge: string }> = {
-  siswa: { icon: Users, label: 'Siswa', badge: 'bg-primary/10 text-primary' },
-  guru:  { icon: GraduationCap, label: 'Guru', badge: 'bg-tertiary-fixed text-on-tertiary-fixed' },
+  siswa: { icon: Users, label: 'Siswa', badge: 'bg-navy-50 text-primary' },
+  guru:  { icon: GraduationCap, label: 'Guru', badge: 'bg-amber-50 text-amber-900' },
 };
 
 function formatRelativeTime(iso: string): string {
@@ -117,7 +117,7 @@ export default function ActivityLog() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface tracking-tight flex items-center gap-2">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface flex items-center gap-2">
             <Activity className="w-6 h-6 text-primary" />
             Log Aktivitas
           </h1>
@@ -128,7 +128,7 @@ export default function ActivityLog() {
         <button
           onClick={() => fetchActivity(true)}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-bone-200 text-sm font-semibold text-on-surface-variant hover:text-primary hover:border-primary transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           Perbarui
@@ -136,15 +136,15 @@ export default function ActivityLog() {
       </div>
 
       {/* Filter bar */}
-      <div className="flex p-1.5 bg-surface-container rounded-2xl w-fit flex-wrap gap-1">
+      <div className="flex p-1 border border-bone-200 bg-white rounded-3xl w-fit max-w-full flex-wrap gap-1">
         {FILTER_OPTIONS.map(opt => (
           <button
             key={opt.value}
             onClick={() => setFilter(opt.value)}
             className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
               filter === opt.value
-                ? 'bg-surface-container-lowest text-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-primary'
+                ? 'bg-primary text-white'
+                : 'text-on-surface-variant hover:bg-bone-100'
             }`}
           >
             {opt.label}
@@ -161,7 +161,7 @@ export default function ActivityLog() {
       ) : errorMsg ? (
         <ErrorState message={errorMsg} onRetry={() => fetchActivity()} />
       ) : filtered.length === 0 ? (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+        <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
           <div className="py-16 text-center space-y-2">
             <AlertCircle className="w-10 h-10 text-outline mx-auto" />
             <p className="text-on-surface font-medium">Belum ada aktivitas</p>
@@ -169,9 +169,9 @@ export default function ActivityLog() {
           </div>
         </div>
       ) : (
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+        <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
           {/* Stats summary */}
-          <div className="px-6 py-4 border-b border-outline-variant bg-surface-container-low flex items-center justify-between flex-wrap gap-2">
+          <div className="px-6 py-4 border-b border-bone-200 bg-bone-50 flex items-center justify-between flex-wrap gap-2">
             <p className="text-sm text-on-surface-variant">
               Menampilkan <span className="font-semibold text-on-surface">{filtered.length}</span> aktivitas
             </p>
@@ -193,12 +193,12 @@ export default function ActivityLog() {
           </div>
 
           {/* List */}
-          <div className="divide-y divide-outline-variant/40">
+          <div className="divide-y divide-bone-200">
             {filtered.map(item => {
               const tc = TYPE_CONFIG[item.type];
               const rc = ROLE_CONFIG[item.actorRole];
               return (
-                <div key={item.id} className="px-6 py-4 flex items-start gap-4 hover:bg-surface-container-low/50 transition-colors group">
+                <div key={item.id} className="px-6 py-4 flex items-start gap-4 hover:bg-navy-50 transition-colors group">
                   {/* Icon */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${tc.iconBg}`}>
                     <tc.icon className={`w-5 h-5 ${tc.iconText}`} />
@@ -215,7 +215,7 @@ export default function ActivityLog() {
                     </div>
                     <p className="text-sm text-on-surface-variant leading-snug">{item.description}</p>
                     {item.meta && (
-                      <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant/40">
+                      <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-bone-200">
                         {item.meta}
                       </span>
                     )}

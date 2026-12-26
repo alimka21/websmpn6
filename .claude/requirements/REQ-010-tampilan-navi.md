@@ -57,8 +57,12 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 - Guru hanya bisa melihat, menambah, mengubah, dan menghapus siswa atau kelas yang dia ajar atau walikan. Admin tidak dibatasi.
 - `Attendance` (rute `/dashboard/guru/presensi`, tidak ada di menu) masih memanggil endpoint yang sudah dihapus. Penggantinya `InputAbsensi`.
 
-### 8. Halaman admin
+### 8. Halaman admin ✅
 - `AdminDashboard`, `ManageUsers`, `PresensiAdmin`, `AdminPotensi`, `AdminNilaiTugas`, `AdminUjianList`, `CmsManage`, `DokumenAgendaAdmin`, `SiteSettings`, `StatsAdmin`, `ActivityLog`.
+- `AdminDashboard`: label "Butuh Update", "Tetap", "Aktif", dan "Tayang" dihapus karena tidak berasal dari data.
+- `StatsAdmin`, `PresensiAdmin`, `DokumenAgendaAdmin`, dan `AdminPotensi` menampilkan pesan gagal dengan tombol "Muat Ulang". Sebelumnya gagal memuat terlihat seperti data kosong atau terus berputar.
+- `SiteSettings`: hapus logo memakai modal konfirmasi, bukan `window.confirm`.
+- Di ponsel, tabel presensi, dokumen, agenda, dan jenis potensi bisa digeser. Sebelumnya terpotong.
 
 ### 9. Halaman ujian
 - `TakeExam`: rapikan sisa warna saja. Ukuran huruf soal, timer, dan anti-cheat tidak disentuh. Uji satu sesi ujian penuh.

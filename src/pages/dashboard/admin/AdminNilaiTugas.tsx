@@ -18,12 +18,12 @@ const JENIS_LABEL: Record<string, string> = {
 };
 
 const JENIS_BADGE: Record<string, string> = {
-  UH: 'bg-blue-50 text-blue-700',
+  UH: 'bg-navy-50 text-primary',
   UTS: 'bg-amber-50 text-amber-700',
   UAS: 'bg-red-50 text-red-700',
   PR: 'bg-green-50 text-green-700',
-  ULANGAN_LISAN: 'bg-purple-50 text-purple-700',
-  PRAKTEK: 'bg-teal-50 text-teal-700',
+  ULANGAN_LISAN: 'bg-bone-200 text-navy-900',
+  PRAKTEK: 'bg-green-50 text-green-700',
   LAINNYA: 'bg-surface-container text-on-surface-variant',
 };
 
@@ -87,10 +87,10 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
   const total  = data?.rows.length ?? 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-inverse-surface/50 backdrop-blur-sm p-4 pt-10 overflow-y-auto">
+    <div className="fixed inset-0 z-50 m-0! flex items-start justify-center bg-navy-950/60 backdrop-blur-sm p-4 pt-10 overflow-y-auto">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 p-5 border-b border-outline-variant">
+        <div className="flex items-start justify-between gap-4 p-5 border-b border-bone-200">
           <div>
             {loading ? (
               <div className="h-5 w-48 bg-surface-container animate-pulse rounded" />
@@ -103,14 +103,14 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
               </>
             )}
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-container-low transition-colors shrink-0">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-navy-50 transition-colors shrink-0">
             <X className="w-5 h-5 text-on-surface-variant" />
           </button>
         </div>
 
         {/* Stats */}
         {!loading && data && (
-          <div className="flex gap-4 px-5 py-3 bg-surface-container-lowest border-b border-outline-variant">
+          <div className="flex gap-4 px-5 py-3 bg-white border-b border-bone-200">
             <div className="flex items-center gap-1.5 text-sm text-on-surface-variant">
               <Users className="w-4 h-4" />
               <span>{total} siswa</span>
@@ -127,7 +127,7 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
         )}
 
         {/* Search */}
-        <div className="px-5 py-3 border-b border-outline-variant">
+        <div className="px-5 py-3 border-b border-bone-200">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
             <Input
@@ -159,9 +159,9 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
                   <th className="px-4 py-2.5 text-left text-label-sm font-bold text-on-surface-variant uppercase tracking-wider">Keterangan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-bone-200">
                 {filtered.map(row => (
-                  <tr key={row.siswaId} className="hover:bg-surface-container-low transition-colors">
+                  <tr key={row.siswaId} className="hover:bg-navy-50 transition-colors">
                     <td className="px-4 py-2.5 font-medium text-on-surface">{row.nama}</td>
                     <td className="px-4 py-2.5 font-mono text-on-surface-variant text-xs">{row.nis}</td>
                     <td className="px-4 py-2.5 text-on-surface-variant">{row.kelas}</td>
@@ -171,7 +171,7 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
                           {row.nilai}
                         </span>
                       ) : (
-                        <span className="text-outline-variant text-xs">—</span>
+                        <span className="text-outline text-xs">—</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-on-surface-variant text-xs">{row.keterangan || '—'}</td>
@@ -182,7 +182,7 @@ function DetailModal({ kolomId, onClose }: { kolomId: string; onClose: () => voi
           )}
         </div>
 
-        <div className="px-5 py-3 flex justify-end border-t border-outline-variant">
+        <div className="px-5 py-3 flex justify-end border-t border-bone-200">
           <Button variant="outline" onClick={onClose}>Tutup</Button>
         </div>
       </div>
@@ -252,22 +252,22 @@ export default function AdminNilaiTugas() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-headline-md text-on-surface">Monitor Nilai & Tugas</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Monitor Nilai & Tugas</h1>
         <p className="text-on-surface-variant mt-1">Pantau semua kolom nilai dan tugas yang dibuat guru.</p>
       </div>
 
       {/* Summary cards */}
       {!isLoading && !errorMsg && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+          <div className="bg-white border border-bone-200 rounded-3xl p-4">
             <p className="text-label-sm text-on-surface-variant uppercase tracking-wider">Total Kolom Nilai</p>
             <p className="text-3xl font-bold text-on-surface mt-1">{list.length}</p>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+          <div className="bg-white border border-bone-200 rounded-3xl p-4">
             <p className="text-label-sm text-on-surface-variant uppercase tracking-wider">Guru Aktif</p>
             <p className="text-3xl font-bold text-on-surface mt-1">{guruOptions.length}</p>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 col-span-2 sm:col-span-1">
+          <div className="bg-white border border-bone-200 rounded-3xl p-4 col-span-2 sm:col-span-1">
             <p className="text-label-sm text-on-surface-variant uppercase tracking-wider">Nilai Terisi</p>
             <p className="text-3xl font-bold text-green-700 mt-1">{totalNilaiTerisi}</p>
           </div>
@@ -300,7 +300,7 @@ export default function AdminNilaiTugas() {
       </div>
 
       {/* Table */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+      <div className="bg-white border border-bone-200 rounded-3xl overflow-hidden">
         {isLoading ? (
           <div className="py-12 flex flex-col items-center">
             <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-2" />
@@ -315,7 +315,7 @@ export default function AdminNilaiTugas() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-12 flex flex-col items-center text-center">
-            <Filter className="w-10 h-10 text-outline-variant mb-2" />
+            <Filter className="w-10 h-10 text-outline mb-2" />
             <p className="text-on-surface-variant">
               {list.length === 0 ? 'Belum ada kolom nilai yang dibuat guru.' : 'Tidak ada data yang cocok dengan filter.'}
             </p>
@@ -324,7 +324,7 @@ export default function AdminNilaiTugas() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-surface-container border-b border-outline-variant">
+                <thead className="border-b border-bone-200 bg-bone-50">
                   <tr>
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Judul / Materi</th>
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Jenis</th>
@@ -336,9 +336,9 @@ export default function AdminNilaiTugas() {
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant">
+                <tbody className="divide-y divide-bone-200">
                   {paged.map(k => (
-                    <tr key={k.id} className="hover:bg-surface-container-low transition-colors">
+                    <tr key={k.id} className="hover:bg-navy-50 transition-colors">
                       <td className="px-4 py-3">
                         <p className="font-medium text-on-surface">{k.judul}</p>
                         <p className="text-xs text-on-surface-variant mt-0.5">{k.materi}</p>
@@ -355,14 +355,14 @@ export default function AdminNilaiTugas() {
                             <p className="font-medium text-on-surface">{k.guru.nama}</p>
                             <p className="text-xs text-on-surface-variant font-mono">{k.guru.nip}</p>
                           </div>
-                        ) : <span className="text-outline-variant">—</span>}
+                        ) : <span className="text-outline">—</span>}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-1">
                           {(k.kelasTarget?.length ?? 0) === 0 ? (
-                            <span className="text-outline-variant text-xs">—</span>
+                            <span className="text-outline text-xs">—</span>
                           ) : k.kelasTarget.map(kt => (
-                            <span key={kt.kelas?.id} className="inline-flex items-center rounded-full bg-primary-container/15 text-primary px-2 py-0.5 text-xs font-medium">
+                            <span key={kt.kelas?.id} className="inline-flex items-center rounded-full bg-navy-50 text-primary px-2 py-0.5 text-xs font-medium">
                               {kt.kelas?.nama}
                             </span>
                           ))}
@@ -372,7 +372,7 @@ export default function AdminNilaiTugas() {
                         {k.tanggal ? formatTanggal(k.tanggal) : '—'}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`inline-flex items-center gap-1 text-xs font-semibold ${(k._count?.nilai ?? 0) > 0 ? 'text-green-700' : 'text-outline-variant'}`}>
+                        <span className={`inline-flex items-center gap-1 text-xs font-semibold ${(k._count?.nilai ?? 0) > 0 ? 'text-green-700' : 'text-outline'}`}>
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {k._count?.nilai ?? 0}
                         </span>
@@ -395,7 +395,7 @@ export default function AdminNilaiTugas() {
             </div>
 
             {filtered.length > ITEMS_PER_PAGE && (
-              <div className="px-4 py-3 border-t border-outline-variant">
+              <div className="px-4 py-3 border-t border-bone-200">
                 <Pagination
                   currentPage={page}
                   totalItems={filtered.length}

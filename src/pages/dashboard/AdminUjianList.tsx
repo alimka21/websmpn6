@@ -41,9 +41,9 @@ const getStatus = (start: string | null, end: string | null): { label: string; c
   const now = Date.now();
   const s = new Date(start).getTime();
   const e = new Date(end).getTime();
-  if (now < s) return { label: 'Belum mulai', cls: 'bg-tertiary-fixed text-on-tertiary-fixed' };
+  if (now < s) return { label: 'Belum mulai', cls: 'bg-amber-50 text-amber-900' };
   if (now > e) return { label: 'Selesai', cls: 'bg-surface-container text-on-surface-variant' };
-  return { label: 'Aktif', cls: 'bg-secondary-container/40 text-on-secondary-container' };
+  return { label: 'Aktif', cls: 'bg-green-50 text-green-700' };
 };
 
 export default function AdminUjianList() {
@@ -103,7 +103,7 @@ export default function AdminUjianList() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
-          <h1 className="text-headline-md text-on-surface">Kelola Ujian</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Kelola Ujian</h1>
           <p className="text-on-surface-variant mt-1">Pantau & kelola semua ujian dari semua guru.</p>
         </div>
         <Button onClick={() => navigate('/dashboard/guru/ujian/baru')} className="shrink-0">
@@ -136,7 +136,7 @@ export default function AdminUjianList() {
       </div>
 
       {/* Tabel */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+      <div className="bg-white border border-bone-200 rounded-3xl overflow-hidden">
         {isLoading ? (
           <div className="py-12 flex flex-col items-center">
             <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-2" />
@@ -151,7 +151,7 @@ export default function AdminUjianList() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-12 flex flex-col items-center text-center">
-            <FileText className="w-10 h-10 text-outline-variant mb-2" />
+            <FileText className="w-10 h-10 text-outline mb-2" />
             <p className="text-on-surface-variant">
               {ujianList.length === 0 ? 'Belum ada ujian yang dibuat guru.' : 'Tidak ada ujian yang cocok dengan filter.'}
             </p>
@@ -160,7 +160,7 @@ export default function AdminUjianList() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-surface-container border-b border-outline-variant">
+                <thead className="border-b border-bone-200 bg-bone-50">
                   <tr>
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Judul Ujian</th>
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Mata Pelajaran</th>
@@ -173,11 +173,11 @@ export default function AdminUjianList() {
                     <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant">
+                <tbody className="divide-y divide-bone-200">
                   {paged.map(u => {
                     const status = getStatus(u.tanggalMulai, u.tanggalSelesai);
                     return (
-                      <tr key={u.id} className="hover:bg-surface-container-low transition-colors">
+                      <tr key={u.id} className="hover:bg-navy-50 transition-colors">
                         <td className="px-4 py-3 font-medium text-on-surface">{u.judul}</td>
                         <td className="px-4 py-3 text-on-surface-variant">{u.mataPelajaran}</td>
                         <td className="px-4 py-3">
@@ -191,12 +191,12 @@ export default function AdminUjianList() {
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-1">
                             {(u.kelas?.length ?? 0) === 0 ? (
-                              <span className="text-outline-variant text-xs">—</span>
+                              <span className="text-outline text-xs">—</span>
                             ) : (
                               u.kelas.map(uk => (
                                 <span
                                   key={uk.kelas?.id}
-                                  className="inline-flex items-center rounded-full bg-primary-container/15 text-primary px-2 py-0.5 text-xs font-medium"
+                                  className="inline-flex items-center rounded-full bg-navy-50 text-primary px-2 py-0.5 text-xs font-medium"
                                 >
                                   {uk.kelas?.nama}
                                 </span>
@@ -212,11 +212,11 @@ export default function AdminUjianList() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           {(u._count?.sesiUjian ?? 0) > 0 ? (
-                            <span className="inline-flex items-center rounded-full bg-secondary-container/40 text-on-secondary-container px-2 py-0.5 text-xs font-bold">
+                            <span className="inline-flex items-center rounded-full bg-green-50 text-green-700 px-2 py-0.5 text-xs font-bold">
                               {u._count?.sesiUjian}
                             </span>
                           ) : (
-                            <span className="text-outline-variant text-xs">0</span>
+                            <span className="text-outline text-xs">0</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-on-surface-variant text-xs whitespace-nowrap">
@@ -277,19 +277,19 @@ export default function AdminUjianList() {
 
       {/* Modal hapus */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={deleteModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-ujian-title"
-            className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl"
+            className="w-full max-w-md bg-white border border-bone-200 rounded-3xl shadow-xl"
           >
             <div className="px-6 pt-6 pb-4 text-center">
               <div className="mx-auto w-12 h-12 rounded-full bg-error-container flex items-center justify-center mb-3">
                 <Trash2 className="w-6 h-6 text-error" />
               </div>
-              <h2 id="delete-ujian-title" className="text-headline-sm text-on-surface">Hapus ujian ini?</h2>
+              <h2 id="delete-ujian-title" className="font-display text-xl font-bold text-on-surface">Hapus ujian ini?</h2>
               <p className="text-sm text-on-surface-variant mt-2">
                 <strong className="text-on-surface">{deleteConfirm.judul}</strong>
               </p>

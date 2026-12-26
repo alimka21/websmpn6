@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, GraduationCap, FileText, Newspaper } from 'lucide-react';
-import { toast } from 'sonner';
 import api from '../../lib/api';
+import { ErrorState } from '../../components/ui/ErrorState';
 
 interface Stats {
   totalSiswa: number;
@@ -11,25 +11,17 @@ interface Stats {
   totalBerita: number;
 }
 
-type Accent = 'primary' | 'secondary' | 'tertiary';
-const ACCENT_CLASS: Record<Accent, { bg: string; text: string }> = {
-  primary:   { bg: 'bg-primary-container/15',   text: 'text-primary' },
-  secondary: { bg: 'bg-secondary-container/40', text: 'text-on-secondary-container' },
-  tertiary:  { bg: 'bg-tertiary-fixed',         text: 'text-on-tertiary-fixed' },
-};
-
-function StatCard({ icon: Icon, label, value, accent = 'primary' }: {
-  icon: React.ElementType; label: string; value: number; accent?: Accent;
+function StatCard({ icon: Icon, label, value }: {
+  icon: React.ElementType; label: string; value: number | string;
 }) {
-  const c = ACCENT_CLASS[accent];
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex items-start gap-4">
-      <div className={`w-12 h-12 ${c.bg} rounded-xl flex items-center justify-center shrink-0`}>
-        <Icon className={`w-6 h-6 ${c.text}`} />
+    <div className="flex items-center gap-4 rounded-3xl border border-bone-200 bg-white p-5 shadow-sm">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-primary">
+        <Icon className="h-6 w-6" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-label-md text-on-surface-variant">{label}</p>
-        <p className="text-3xl font-bold text-on-surface mt-0.5">{value}</p>
+        <p className="text-sm text-on-surface-variant">{label}</p>
+        <p className="mt-0.5 font-display text-3xl font-extrabold tabular-nums text-on-surface">{value}</p>
       </div>
     </div>
   );
@@ -39,20 +31,23 @@ export default function StatsAdmin() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        setIsLoading(true);
-        const res = await api.get('/api/admin/stats');
-        setStats(res);
-      } catch (error: any) {
-        toast.error(error.message || 'Gagal memuat statistik');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchStats();
-  }, []);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const fetchStats = async () => {
+    try {
+      setIsLoading(true);
+      setErrorMsg(null);
+      setStats(await api.get('/api/admin/stats'));
+    } catch (error: any) {
+      setErrorMsg(error?.message || 'Gagal memuat statistik');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchStats(); }, []);
+
+  if (errorMsg) return <ErrorState message={errorMsg} onRetry={fetchStats} className="h-[60vh]" />;
 
   if (isLoading || !stats) {
     return (
@@ -66,16 +61,16 @@ export default function StatsAdmin() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-headline-md text-on-surface">Statistik Global</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Statistik Global</h1>
         <p className="text-on-surface-variant mt-1">Ringkasan data seluruh entitas di sistem ini.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard icon={Users}         label="Total Siswa"       value={stats.totalSiswa}      accent="primary"   />
-        <StatCard icon={Users}         label="Total Guru"        value={stats.totalGuru}       accent="primary"   />
-        {/* ALUMNI_HIDDEN: <StatCard icon={GraduationCap} label="Total Alumni" value={stats.totalAlumni} accent="secondary" /> */}
-        <StatCard icon={FileText}      label="Total Ujian CBT"   value={stats.totalUjian}      accent="primary"   />
-        <StatCard icon={Newspaper}     label="Total Berita"      value={stats.totalBerita}     accent="tertiary"  />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Users}         label="Total Siswa"       value={stats.totalSiswa} />
+        <StatCard icon={GraduationCap} label="Total Guru"        value={stats.totalGuru} />
+        {/* ALUMNI_HIDDEN: <StatCard icon={GraduationCap} label="Total Alumni" value={stats.totalAlumni} /> */}
+        <StatCard icon={FileText}      label="Total Ujian CBT"   value={stats.totalUjian} />
+        <StatCard icon={Newspaper}     label="Total Berita"      value={stats.totalBerita} />
       </div>
     </div>
   );

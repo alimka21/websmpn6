@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import InputAbsensi from './guru/InputAbsensi';
 import { Button } from '../../components/ui/button';
+import { ErrorState } from '../../components/ui/ErrorState';
 import api from '../../lib/api';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -95,13 +96,13 @@ function FotoThumb({ src, label }: { src: string | null; label: string }) {
   return (
     <>
       <button onClick={() => setOpen(true)} className="group relative" title={`Lihat ${label}`}>
-        <img src={src} alt={label} className="w-10 h-10 rounded-lg object-cover border border-outline-variant group-hover:scale-110 transition-transform" />
+        <img src={src} alt={label} className="w-10 h-10 rounded-lg object-cover border border-bone-200 group-hover:scale-110 transition-transform" />
         <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
           <ImageIcon className="w-2.5 h-2.5 text-white" />
         </span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[70] bg-on-surface/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[70] m-0! bg-navy-950/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setOpen(false)}>
           <img src={src} alt={label} className="max-w-sm max-h-[80vh] rounded-2xl shadow-2xl object-contain" />
         </div>
       )}
@@ -115,6 +116,10 @@ type Tab = 'pengaturan' | 'guru' | 'siswa' | 'absensi';
 
 export default function PresensiAdmin() {
   const [tab, setTab] = useState<Tab>('guru');
+  // Gagal memuat harus beda tampilan dengan data kosong
+  const [gagalGuru, setGagalGuru] = useState(false);
+  const [gagalSiswa, setGagalSiswa] = useState(false);
+  const [gagalAbsensi, setGagalAbsensi] = useState(false);
 
   // ── Pengaturan state ─────────────────────────────────────────────────────
   const [cfg, setCfg] = useState<Pengaturan>({
@@ -226,6 +231,7 @@ export default function PresensiAdmin() {
   // ── Load guru presensi ───────────────────────────────────────────────────
   const loadGuru = useCallback(async (page = 1) => {
     setLoadingGuru(true);
+    setGagalGuru(false);
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (guruMode === 'hari' && guruTanggal) params.set('tanggal', guruTanggal);
@@ -237,13 +243,14 @@ export default function PresensiAdmin() {
       setGuruTotal(r.total || 0);
       setGuruPage(r.page || 1);
       setGuruPages(r.totalPages || 1);
-    } catch { toast.error('Gagal memuat data presensi guru'); }
+    } catch { setGagalGuru(true); toast.error('Gagal memuat data presensi guru'); }
     finally { setLoadingGuru(false); }
   }, [guruMode, guruTanggal, guruBulan, guruTahun, todayInSchoolTZ]);
 
   // ── Load siswa presensi ──────────────────────────────────────────────────
   const loadSiswa = useCallback(async (page = 1) => {
     setLoadingSiswa(true);
+    setGagalSiswa(false);
     try {
       const params = new URLSearchParams({ page: String(page) });
       if (siswaSearch) params.set('search', siswaSearch);
@@ -256,13 +263,14 @@ export default function PresensiAdmin() {
       setSiswaTotal(r.total || 0);
       setSiswaPage(r.page || 1);
       setSiswaPages(r.totalPages || 1);
-    } catch { toast.error('Gagal memuat data presensi siswa'); }
+    } catch { setGagalSiswa(true); toast.error('Gagal memuat data presensi siswa'); }
     finally { setLoadingSiswa(false); }
   }, [siswaMode, siswaTanggal, siswaBulan, siswaTahun, siswaSearch, todayInSchoolTZ]);
 
   // ── Load absensi siswa (tidak hadir) ────────────────────────────────────
   const loadAbsensi = useCallback(async (page = 1) => {
     setLoadingAbsensi(true);
+    setGagalAbsensi(false);
     try {
       const params = new URLSearchParams({ page: String(page), limit: '15' });
       const today = todayInSchoolTZ();
@@ -281,7 +289,7 @@ export default function PresensiAdmin() {
       setAbsensiTotal(r.total || 0);
       setAbsensiPage(r.page || 1);
       setAbsensiPages(r.totalPages || 1);
-    } catch { toast.error('Gagal memuat data absensi siswa'); }
+    } catch { setGagalAbsensi(true); toast.error('Gagal memuat data absensi siswa'); }
     finally { setLoadingAbsensi(false); }
   }, [siswaMode, siswaTanggal, siswaBulan, siswaTahun, todayInSchoolTZ]);
 
@@ -507,7 +515,7 @@ export default function PresensiAdmin() {
   // ── Shared Pagination ────────────────────────────────────────────────────
   const Pagination = ({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) => (
     <div className="flex items-center gap-1.5">
-      <button onClick={() => onPage(page - 1)} disabled={page <= 1} className="p-2 border border-outline-variant rounded-lg hover:bg-surface-container-lowest disabled:opacity-30 transition-all">
+      <button onClick={() => onPage(page - 1)} disabled={page <= 1} className="p-2 border border-bone-200 rounded-lg hover:bg-white disabled:opacity-30 transition-all">
         <ChevronLeft className="w-4 h-4" />
       </button>
       {Array.from({ length: Math.min(5, pages) }, (_, i) => {
@@ -519,7 +527,7 @@ export default function PresensiAdmin() {
           </button>
         );
       })}
-      <button onClick={() => onPage(page + 1)} disabled={page >= pages} className="p-2 border border-outline-variant rounded-lg hover:bg-surface-container-lowest disabled:opacity-30 transition-all">
+      <button onClick={() => onPage(page + 1)} disabled={page >= pages} className="p-2 border border-bone-200 rounded-lg hover:bg-white disabled:opacity-30 transition-all">
         <ChevronRight className="w-4 h-4" />
       </button>
     </div>
@@ -532,7 +540,7 @@ export default function PresensiAdmin() {
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex p-1 bg-surface-container rounded-xl">
         {(['hari', 'bulan'] as const).map(m => (
-          <button key={m} onClick={() => onMode(m)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all capitalize ${mode === m ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant'}`}>
+          <button key={m} onClick={() => onMode(m)} className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-all capitalize ${mode === m ? 'bg-primary text-white' : 'text-on-surface-variant'}`}>
             Per {m === 'hari' ? 'Tanggal' : 'Bulan'}
           </button>
         ))}
@@ -540,16 +548,16 @@ export default function PresensiAdmin() {
 
       {mode === 'hari' ? (
         <input type="date" value={tanggal} onChange={e => onTanggal(e.target.value)}
-          className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-surface-container-lowest"
+          className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"
         />
       ) : (
         <>
           <select value={bulan} onChange={e => onBulan(e.target.value)}
-            className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-surface-container-lowest">
+            className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white">
             {MONTHS.map((m, i) => <option key={i} value={String(i + 1)}>{m}</option>)}
           </select>
           <select value={tahun} onChange={e => onTahun(e.target.value)}
-            className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-surface-container-lowest">
+            className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white">
             {[nowYear, nowYear - 1, nowYear - 2].map(y => <option key={y} value={String(y)}>{y}</option>)}
           </select>
         </>
@@ -565,7 +573,7 @@ export default function PresensiAdmin() {
   return (
     <div className="space-y-6">
       {/* Tabs */}
-      <div className="flex p-1.5 bg-surface-container rounded-2xl w-fit">
+      <div className="flex p-1 border border-bone-200 bg-white rounded-3xl w-fit max-w-full overflow-x-auto">
         {([
           { key: 'guru',        label: 'Presensi Guru',   Icon: GraduationCap },
           { key: 'siswa',       label: 'Presensi Siswa',  Icon: Users },
@@ -573,7 +581,7 @@ export default function PresensiAdmin() {
           { key: 'pengaturan',  label: 'Pengaturan',      Icon: Settings },
         ] as { key: Tab; label: string; Icon: React.ElementType }[]).map(({ key, label, Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${tab === key ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}>
+            className={`flex shrink-0 items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${tab === key ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-bone-100'}`}>
             <Icon className="w-4 h-4" /> {label}
           </button>
         ))}
@@ -586,9 +594,9 @@ export default function PresensiAdmin() {
       {tab === 'pengaturan' && (
         <>
         <form onSubmit={savePengaturan} className="space-y-6 max-w-3xl">
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 space-y-6">
+          <div className="bg-white rounded-3xl border border-bone-200 p-6 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-navy-50 rounded-xl flex items-center justify-center">
                 <MapPin className="w-5 h-5 text-primary" />
               </div>
               <div>
@@ -605,11 +613,11 @@ export default function PresensiAdmin() {
                 type="text"
                 value={cfgForm.koordinatSekolah}
                 onChange={e => setCfgForm(p => ({ ...p, koordinatSekolah: e.target.value }))}
-                className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none font-mono"
+                className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none font-mono"
                 placeholder="-5.148011655370297, 119.54943519565128"
                 required
               />
-              <div className="flex items-start gap-2 mt-2 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+              <div className="flex items-start gap-2 mt-2 p-3 bg-navy-50 border border-primary/20 rounded-lg">
                 <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                 <div className="text-xs text-on-surface-variant space-y-1">
                   <p className="font-semibold text-primary">Cara mendapatkan koordinat:</p>
@@ -633,7 +641,7 @@ export default function PresensiAdmin() {
                 max="5000"
                 value={cfgForm.radiusMeter}
                 onChange={e => setCfgForm(p => ({ ...p, radiusMeter: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
+                className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
                 placeholder="100"
                 required
               />
@@ -644,7 +652,7 @@ export default function PresensiAdmin() {
 
             {/* Preview Map Link */}
             {cfgForm.koordinatSekolah && cfgForm.koordinatSekolah.includes(',') && (
-              <div className="p-4 bg-surface-container rounded-lg border border-outline-variant/50">
+              <div className="p-4 bg-surface-container rounded-lg border border-bone-200">
                 <p className="text-xs font-semibold text-on-surface-variant mb-2">Preview Lokasi:</p>
                 <a
                   href={`https://www.google.com/maps?q=${cfgForm.koordinatSekolah.trim()}`}
@@ -659,9 +667,9 @@ export default function PresensiAdmin() {
             )}
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 space-y-6">
+          <div className="bg-white rounded-3xl border border-bone-200 p-6 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-navy-50 rounded-xl flex items-center justify-center">
                 <Clock className="w-5 h-5 text-primary" />
               </div>
               <div>
@@ -678,7 +686,7 @@ export default function PresensiAdmin() {
                   return (
                     <label
                       key={val}
-                      className={`cursor-pointer rounded-xl border-2 p-3 transition-colors ${cfgForm.timezone === val ? 'border-primary bg-primary/5' : 'border-outline-variant hover:border-primary/40'}`}
+                      className={`cursor-pointer rounded-xl border-2 p-3 transition-colors ${cfgForm.timezone === val ? 'border-primary bg-navy-50' : 'border-bone-200 hover:border-primary/40'}`}
                     >
                       <input
                         type="radio"
@@ -704,7 +712,7 @@ export default function PresensiAdmin() {
                   type="time"
                   value={cfgForm.jamMasukDefault}
                   onChange={e => setCfgForm(p => ({ ...p, jamMasukDefault: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
                   required
                 />
                 <p className="text-xs text-on-surface-variant">Untuk hitung keterlambatan</p>
@@ -715,7 +723,7 @@ export default function PresensiAdmin() {
                   type="time"
                   value={cfgForm.jamPulangDefault}
                   onChange={e => setCfgForm(p => ({ ...p, jamPulangDefault: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none"
                   required
                 />
                 <p className="text-xs text-on-surface-variant">Referensi jam kerja selesai</p>
@@ -728,7 +736,7 @@ export default function PresensiAdmin() {
                 {cfgForm.jamAutoCheckoutTrigger.trim() && cfgForm.jamAutoCheckoutWaktu.trim() ? (
                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Aktif</span>
                 ) : (
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">Nonaktif</span>
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-bone-100 text-on-surface-variant">Nonaktif</span>
                 )}
               </div>
               <p className="text-xs text-amber-700">Jika guru belum presensi pulang sampai jam trigger, sistem otomatis mencatat jam pulang sesuai jam yang dikonfigurasi. Opsional — kosongkan kedua field untuk menonaktifkan fitur ini.</p>
@@ -739,7 +747,7 @@ export default function PresensiAdmin() {
                     type="time"
                     value={cfgForm.jamAutoCheckoutTrigger}
                     onChange={e => setCfgForm(p => ({ ...p, jamAutoCheckoutTrigger: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"
+                    className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"
                   />
                   <p className="text-xs text-on-surface-variant">Jam sistem mulai proses auto-checkout. Kosongkan untuk menonaktifkan.</p>
                 </div>
@@ -749,7 +757,7 @@ export default function PresensiAdmin() {
                     type="time"
                     value={cfgForm.jamAutoCheckoutWaktu}
                     onChange={e => setCfgForm(p => ({ ...p, jamAutoCheckoutWaktu: e.target.value }))}
-                    className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"
+                    className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white"
                   />
                   <p className="text-xs text-on-surface-variant">Jam yang di-set sebagai waktu pulang otomatis. Kosongkan untuk menonaktifkan.</p>
                 </div>
@@ -765,9 +773,9 @@ export default function PresensiAdmin() {
         </form>
 
         {/* ── Kode Akses Presensi ── */}
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 space-y-6 max-w-3xl mt-4">
+        <div className="bg-white rounded-3xl border border-bone-200 p-6 space-y-6 max-w-3xl mt-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-navy-50 rounded-xl flex items-center justify-center">
               <KeyRound className="w-5 h-5 text-primary" />
             </div>
             <div>
@@ -792,7 +800,7 @@ export default function PresensiAdmin() {
                       value={kodeGuru}
                       maxLength={6}
                       onChange={e => setKodeGuru(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
+                      className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
                       placeholder="6 karakter"
                     />
                     <button
@@ -807,7 +815,7 @@ export default function PresensiAdmin() {
                     type="button"
                     onClick={() => setKodeGuru(generateKode())}
                     title="Generate kode acak"
-                    className="px-3 py-2.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant transition-colors"
+                    className="px-3 py-2.5 rounded-lg border border-bone-200 hover:bg-surface-container text-on-surface-variant transition-colors"
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -827,7 +835,7 @@ export default function PresensiAdmin() {
                       value={kodeSiswa}
                       maxLength={6}
                       onChange={e => setKodeSiswa(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
+                      className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
                       placeholder="6 karakter"
                     />
                     <button
@@ -842,7 +850,7 @@ export default function PresensiAdmin() {
                     type="button"
                     onClick={() => setKodeSiswa(generateKode())}
                     title="Generate kode acak"
-                    className="px-3 py-2.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant transition-colors"
+                    className="px-3 py-2.5 rounded-lg border border-bone-200 hover:bg-surface-container text-on-surface-variant transition-colors"
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -862,7 +870,7 @@ export default function PresensiAdmin() {
                       value={kodeLapor}
                       maxLength={6}
                       onChange={e => setKodeLapor(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
+                      className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
                       placeholder="6 karakter"
                     />
                     <button
@@ -877,7 +885,7 @@ export default function PresensiAdmin() {
                     type="button"
                     onClick={() => setKodeLapor(generateKode())}
                     title="Generate kode acak"
-                    className="px-3 py-2.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant transition-colors"
+                    className="px-3 py-2.5 rounded-lg border border-bone-200 hover:bg-surface-container text-on-surface-variant transition-colors"
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -897,7 +905,7 @@ export default function PresensiAdmin() {
                       value={kodeDashboard}
                       maxLength={6}
                       onChange={e => setKodeDashboard(e.target.value.toUpperCase())}
-                      className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
+                      className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
                       placeholder="6 karakter"
                     />
                     <button
@@ -912,7 +920,7 @@ export default function PresensiAdmin() {
                     type="button"
                     onClick={() => setKodeDashboard(generateKode())}
                     title="Generate kode acak"
-                    className="px-3 py-2.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant transition-colors"
+                    className="px-3 py-2.5 rounded-lg border border-bone-200 hover:bg-surface-container text-on-surface-variant transition-colors"
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -949,7 +957,7 @@ export default function PresensiAdmin() {
               <button
                 onClick={triggerAutoAbsent}
                 disabled={triggeringAutoAbsent}
-                className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-amber-700 text-white rounded-xl text-sm font-semibold hover:bg-amber-800 transition-colors disabled:opacity-50"
                 title="Tandai guru yang belum hadir hari ini sebagai tidak hadir"
               >
                 {triggeringAutoAbsent ? (
@@ -976,24 +984,26 @@ export default function PresensiAdmin() {
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-            <table className="w-full text-left border-collapse">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto"><table className="w-full min-w-max text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant">
+                <tr className="border-b border-bone-200 bg-bone-50">
                   {['No','Nama Guru','Tanggal','Status','Jam Datang','Jam Pulang','Keterlambatan','Total Jam','Aksi'].map(h => (
                     <th key={h} className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className="divide-y divide-bone-200">
                 {loadingGuru ? (
                   <tr><td colSpan={9} className="px-5 py-10 text-center text-on-surface-variant">Memuat data...</td></tr>
+                ) : gagalGuru ? (
+                  <tr><td colSpan={9}><ErrorState className="sticky left-0 w-[calc(100vw-2rem)] max-w-full" message="Data presensi guru gagal dimuat." onRetry={() => loadGuru(1)} /></td></tr>
                 ) : guruRows.length === 0 ? (
                   <tr><td colSpan={9} className="px-5 py-10 text-center text-on-surface-variant">Tidak ada data presensi untuk filter ini</td></tr>
                 ) : guruRows.map(row => {
                   const isAbsent = row.autoAbsent && !row.waktuDatang;
                   return (
-                  <tr key={row.id} className={`hover:bg-surface-container-low/50 transition-colors group ${isAbsent ? 'bg-red-50/40' : ''}`}>
+                  <tr key={row.id} className={`hover:bg-navy-50 transition-colors group ${isAbsent ? 'bg-red-50/40' : ''}`}>
                     <td className="px-4 py-3 text-on-surface-variant">{row.no}</td>
                     <td className="px-4 py-3 font-medium text-on-surface">{row.nama}</td>
                     <td className="px-4 py-3 text-on-surface-variant">{fmtDate(row.tanggal, cfg.timezone)}</td>
@@ -1007,7 +1017,7 @@ export default function PresensiAdmin() {
                           <CheckCircle className="w-3 h-3" /> Hadir
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full text-xs">—</span>
+                        <span className="inline-flex items-center px-2 py-0.5 bg-bone-100 text-on-surface-variant rounded-full text-xs">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-on-surface-variant">{isAbsent ? <span className="text-red-400">—</span> : fmtTime(row.waktuDatang, cfg.timezone)}</td>
@@ -1038,10 +1048,10 @@ export default function PresensiAdmin() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
 
             {guruPages > 1 && (
-              <div className="px-5 py-4 bg-surface-container/30 border-t border-outline-variant flex justify-between items-center">
+              <div className="px-5 py-4 bg-bone-50 border-t border-bone-200 flex justify-between items-center">
                 <p className="text-sm text-on-surface-variant">Hal {guruPage} dari {guruPages} · {guruTotal} total</p>
                 <Pagination page={guruPage} pages={guruPages} onPage={p => { setGuruPage(p); loadGuru(p); }} />
               </div>
@@ -1056,17 +1066,17 @@ export default function PresensiAdmin() {
           {/* Sub-tab: Hadir / Tidak Hadir */}
           <div className="flex items-center gap-3 flex-wrap justify-between">
             <div className="flex p-1 bg-surface-container rounded-xl">
-              <button onClick={() => setSiswaSubTab('hadir')} className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${siswaSubTab === 'hadir' ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant'}`}>
+              <button onClick={() => setSiswaSubTab('hadir')} className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${siswaSubTab === 'hadir' ? 'bg-primary text-white' : 'text-on-surface-variant'}`}>
                 Hadir ({siswaTotal})
               </button>
-              <button onClick={() => setSiswaSubTab('tidakHadir')} className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${siswaSubTab === 'tidakHadir' ? 'bg-surface-container-lowest text-error shadow-sm' : 'text-on-surface-variant'}`}>
+              <button onClick={() => setSiswaSubTab('tidakHadir')} className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${siswaSubTab === 'tidakHadir' ? 'bg-white text-error shadow-sm' : 'text-on-surface-variant'}`}>
                 Tidak Hadir ({absensiTotal})
               </button>
             </div>
             <button
               onClick={triggerAutoAbsent}
               disabled={triggeringAutoAbsent}
-              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-amber-700 text-white rounded-xl text-sm font-semibold hover:bg-amber-800 transition-colors disabled:opacity-50"
               title="Tandai siswa yang belum hadir hari ini sebagai ALFA otomatis"
             >
               {triggeringAutoAbsent ? (
@@ -1094,7 +1104,7 @@ export default function PresensiAdmin() {
                     type="text" value={siswaSearch} onChange={e => setSiswaSearch(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && loadSiswa(1)}
                     placeholder="Cari nama atau NIS..."
-                    className="pl-9 pr-4 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-surface-container-lowest w-52"
+                    className="pl-9 pr-4 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none bg-white w-52"
                   />
                 </div>
               )}
@@ -1112,22 +1122,24 @@ export default function PresensiAdmin() {
 
           {/* Tabel Hadir */}
           {siswaSubTab === 'hadir' && (
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-            <table className="w-full text-left border-collapse">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto"><table className="w-full min-w-max text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant">
+                <tr className="border-b border-bone-200 bg-bone-50">
                   {['No','NIS','Nama Siswa','Kelas','Jam Datang','Tanggal','Aksi'].map(h => (
                     <th key={h} className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className="divide-y divide-bone-200">
                 {loadingSiswa ? (
                   <tr><td colSpan={7} className="px-5 py-10 text-center text-on-surface-variant">Memuat data...</td></tr>
+                ) : gagalSiswa ? (
+                  <tr><td colSpan={7}><ErrorState className="sticky left-0 w-[calc(100vw-2rem)] max-w-full" message="Data presensi siswa gagal dimuat." onRetry={() => loadSiswa(1)} /></td></tr>
                 ) : siswaRows.length === 0 ? (
                   <tr><td colSpan={7} className="px-5 py-10 text-center text-on-surface-variant">Tidak ada data presensi untuk filter ini</td></tr>
                 ) : siswaRows.map(row => (
-                  <tr key={row.id} className="hover:bg-surface-container-low/50 transition-colors group">
+                  <tr key={row.id} className="hover:bg-navy-50 transition-colors group">
                     <td className="px-4 py-3 text-on-surface-variant">{row.no}</td>
                     <td className="px-4 py-3 font-mono font-medium text-on-surface">{row.nis}</td>
                     <td className="px-4 py-3 font-medium text-on-surface">{row.nama}</td>
@@ -1142,10 +1154,10 @@ export default function PresensiAdmin() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
 
             {siswaPages > 1 && (
-              <div className="px-5 py-4 bg-surface-container/30 border-t border-outline-variant flex justify-between items-center">
+              <div className="px-5 py-4 bg-bone-50 border-t border-bone-200 flex justify-between items-center">
                 <p className="text-sm text-on-surface-variant">Hal {siswaPage} dari {siswaPages} · {siswaTotal} total</p>
                 <Pagination page={siswaPage} pages={siswaPages} onPage={p => { setSiswaPage(p); loadSiswa(p); }} />
               </div>
@@ -1155,22 +1167,24 @@ export default function PresensiAdmin() {
 
           {/* Tabel Tidak Hadir (AbsensiSiswa) */}
           {siswaSubTab === 'tidakHadir' && (
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
-            <table className="w-full text-left border-collapse">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto"><table className="w-full min-w-max text-left border-collapse">
               <thead>
-                <tr className="border-b border-outline-variant">
+                <tr className="border-b border-bone-200 bg-bone-50">
                   {['Tanggal','NIS','Nama Siswa','Kelas','Status','Keterangan','Sumber','Aksi'].map(h => (
                     <th key={h} className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className="divide-y divide-bone-200">
                 {loadingAbsensi ? (
                   <tr><td colSpan={8} className="px-5 py-10 text-center text-on-surface-variant">Memuat data...</td></tr>
+                ) : gagalAbsensi ? (
+                  <tr><td colSpan={8}><ErrorState className="sticky left-0 w-[calc(100vw-2rem)] max-w-full" message="Data absensi siswa gagal dimuat." onRetry={() => loadAbsensi(1)} /></td></tr>
                 ) : absensiRows.length === 0 ? (
                   <tr><td colSpan={8} className="px-5 py-10 text-center text-on-surface-variant">Tidak ada data ketidakhadiran untuk filter ini</td></tr>
                 ) : absensiRows.map(row => (
-                  <tr key={row.id} className={`hover:bg-surface-container-low/50 transition-colors group ${row.autoAbsent ? 'bg-red-50/30' : ''}`}>
+                  <tr key={row.id} className={`hover:bg-navy-50 transition-colors group ${row.autoAbsent ? 'bg-red-50/30' : ''}`}>
                     <td className="px-4 py-3 text-on-surface-variant text-sm">{row.tanggal}</td>
                     <td className="px-4 py-3 font-mono text-sm text-on-surface">{row.siswa.nis}</td>
                     <td className="px-4 py-3 font-medium text-on-surface text-sm">{row.siswa.nama}</td>
@@ -1178,7 +1192,7 @@ export default function PresensiAdmin() {
                     <td className="px-4 py-3">
                       <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
                         row.status === 'SAKIT' ? 'bg-yellow-100 text-yellow-700'
-                        : row.status === 'IZIN' ? 'bg-blue-100 text-blue-700'
+                        : row.status === 'IZIN' ? 'bg-navy-50 text-primary'
                         : 'bg-red-100 text-red-700'
                       }`}>
                         {row.status}
@@ -1189,7 +1203,7 @@ export default function PresensiAdmin() {
                       {row.autoAbsent ? (
                         <span className="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-semibold">Auto</span>
                       ) : (
-                        <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Manual</span>
+                        <span className="text-[10px] bg-bone-100 text-on-surface-variant px-2 py-0.5 rounded-full">Manual</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -1206,10 +1220,10 @@ export default function PresensiAdmin() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
 
             {absensiPages > 1 && (
-              <div className="px-5 py-4 bg-surface-container/30 border-t border-outline-variant flex justify-between items-center">
+              <div className="px-5 py-4 bg-bone-50 border-t border-bone-200 flex justify-between items-center">
                 <p className="text-sm text-on-surface-variant">Hal {absensiPage} dari {absensiPages} · {absensiTotal} total</p>
                 <Pagination page={absensiPage} pages={absensiPages} onPage={p => { setAbsensiPage(p); loadAbsensi(p); }} />
               </div>
@@ -1221,9 +1235,9 @@ export default function PresensiAdmin() {
 
       {/* ── Edit Guru Modal ── */}
       {editTarget && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl">
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-outline-variant">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-bone-200">
               <h3 className="font-semibold text-on-surface">Edit Presensi Guru</h3>
               <button onClick={() => setEditTarget(null)} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"><X className="w-4 h-4" /></button>
             </div>
@@ -1233,12 +1247,12 @@ export default function PresensiAdmin() {
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Jam Datang</label>
                 <input type="datetime-local" value={editDatang} onChange={e => setEditDatang(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Jam Pulang <span className="text-on-surface-variant/60">(kosongkan jika belum)</span></label>
                 <input type="datetime-local" value={editPulang} onChange={e => setEditPulang(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
             </div>
             <div className="px-6 pb-6 flex gap-3">
@@ -1253,8 +1267,8 @@ export default function PresensiAdmin() {
 
       {/* ── Confirm Delete Guru ── */}
       {delGuruId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
             </div>
@@ -1272,8 +1286,8 @@ export default function PresensiAdmin() {
 
       {/* ── Confirm Delete Siswa ── */}
       {delSiswaId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
             </div>
@@ -1291,9 +1305,9 @@ export default function PresensiAdmin() {
 
       {/* ── Edit Absensi Siswa Modal ── */}
       {editAbsensi && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl">
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-outline-variant">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-bone-200">
               <h3 className="font-semibold text-on-surface">Edit Ketidakhadiran Siswa</h3>
               <button onClick={() => setEditAbsensi(null)} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"><X className="w-4 h-4" /></button>
             </div>
@@ -1310,7 +1324,7 @@ export default function PresensiAdmin() {
                 <label className="text-sm font-medium text-on-surface-variant">Status Ketidakhadiran</label>
                 <div className="flex gap-3">
                   {['SAKIT','IZIN','ALFA'].map(s => (
-                    <label key={s} className={`flex-1 py-2 text-center rounded-xl border-2 cursor-pointer text-sm font-semibold transition-all ${editAbsensiStatus === s ? 'border-primary bg-primary/5 text-primary' : 'border-outline-variant text-on-surface-variant hover:border-primary/40'}`}>
+                    <label key={s} className={`flex-1 py-2 text-center rounded-xl border-2 cursor-pointer text-sm font-semibold transition-all ${editAbsensiStatus === s ? 'border-primary bg-navy-50 text-primary' : 'border-bone-200 text-on-surface-variant hover:border-primary/40'}`}>
                       <input type="radio" value={s} checked={editAbsensiStatus === s} onChange={() => setEditAbsensiStatus(s)} className="sr-only" />
                       {s}
                     </label>
@@ -1321,7 +1335,7 @@ export default function PresensiAdmin() {
                 <label className="text-sm font-medium text-on-surface-variant">Keterangan <span className="text-on-surface-variant/60">(opsional)</span></label>
                 <input type="text" value={editAbsensiKet} onChange={e => setEditAbsensiKet(e.target.value)}
                   placeholder="Misal: Sakit demam, surat terlampir"
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
             </div>
             <div className="px-6 pb-6 flex gap-3">
@@ -1345,8 +1359,8 @@ export default function PresensiAdmin() {
 
       {/* ── Confirm Delete Absensi ── */}
       {delAbsensiId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
             </div>

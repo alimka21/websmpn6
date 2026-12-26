@@ -26,9 +26,9 @@ const KATEGORI_OPTIONS = [
 
 const statusBadge = (status: string) => {
   const base = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-label-sm uppercase tracking-wider font-bold';
-  if (status === 'PUBLISHED') return <span className={`${base} bg-secondary-container/40 text-on-secondary-container`}>Published</span>;
-  if (status === 'DRAFT') return <span className={`${base} bg-tertiary-fixed text-on-tertiary-fixed`}>Draft</span>;
-  return <span className={`${base} bg-surface-container text-on-surface-variant`}>Archived</span>;
+  if (status === 'PUBLISHED') return <span className={`${base} bg-green-50 text-green-700`}>Terbit</span>;
+  if (status === 'DRAFT') return <span className={`${base} bg-amber-50 text-amber-900`}>Draf</span>;
+  return <span className={`${base} bg-surface-container text-on-surface-variant`}>Diarsipkan</span>;
 };
 
 export default function CmsManage() {
@@ -112,7 +112,7 @@ export default function CmsManage() {
       } else {
         await api.post('/api/admin/berita', payload);
       }
-      toast.success(overrideStatus === 'PUBLISHED' ? 'Berita berhasil diterbitkan!' : 'Draft berhasil disimpan!');
+      toast.success(overrideStatus === 'PUBLISHED' ? 'Berita berhasil diterbitkan!' : 'Draf berhasil disimpan!');
       setShowModal(false);
       fetchBerita();
     } catch (error: any) {
@@ -127,7 +127,7 @@ export default function CmsManage() {
     try {
       setTogglingId(b.id);
       await api.patch(`/api/admin/berita/${b.id}`, { status: next });
-      toast.success(next === 'PUBLISHED' ? 'Berita diterbitkan!' : 'Berita dijadikan draft.');
+      toast.success(next === 'PUBLISHED' ? 'Berita diterbitkan!' : 'Berita dijadikan draf.');
       fetchBerita();
     } catch (err: any) {
       toast.error(err.message || 'Gagal mengubah status');
@@ -202,7 +202,7 @@ export default function CmsManage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-headline-md text-on-surface">Konten Berita</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Konten Berita</h1>
           <p className="text-on-surface-variant mt-1">Kelola berita, pengumuman, dan artikel di website sekolah.</p>
         </div>
         <Button onClick={() => handleOpenModal()}>
@@ -210,9 +210,9 @@ export default function CmsManage() {
         </Button>
       </div>
 
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl">
-        <div className="px-6 py-4 border-b border-outline-variant flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <h2 className="text-headline-sm text-on-surface">Daftar Artikel</h2>
+      <div className="bg-white border border-bone-200 rounded-3xl">
+        <div className="px-6 py-4 border-b border-bone-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h2 className="font-display text-xl font-bold text-on-surface">Daftar Artikel</h2>
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <div className="relative w-full sm:w-56">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
@@ -225,9 +225,9 @@ export default function CmsManage() {
             </div>
             <Select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="w-full sm:w-52 h-9">
               <option value="ALL">Semua Status</option>
-              <option value="PUBLISHED">Published</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ARCHIVED">Archived</option>
+              <option value="PUBLISHED">Terbit</option>
+              <option value="DRAFT">Draf</option>
+              <option value="ARCHIVED">Diarsipkan</option>
             </Select>
           </div>
         </div>
@@ -237,14 +237,14 @@ export default function CmsManage() {
         ) : errorMsg ? (
           <ErrorState message={errorMsg} onRetry={fetchBerita} />
         ) : displayList.length === 0 ? (
-          <div className="py-12 m-6 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-outline-variant rounded-xl">
+          <div className="py-12 m-6 flex flex-col items-center justify-center text-on-surface-variant border-2 border-dashed border-bone-200 rounded-xl">
             <p className="text-base font-medium text-on-surface">Tidak ada berita</p>
             <p className="text-sm">{search ? 'Coba kata kunci lain.' : 'Klik "Tambah Berita" untuk mulai menulis.'}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-surface-container border-b border-outline-variant">
+              <thead className="border-b border-bone-200 bg-bone-50">
                 <tr>
                   <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant w-20">Gambar</th>
                   <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant">Judul & Detail</th>
@@ -253,15 +253,15 @@ export default function CmsManage() {
                   <th className="px-4 py-3 text-label-sm uppercase tracking-wider font-bold text-on-surface-variant text-center">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-bone-200">
                 {displayList.map(b => (
                   <React.Fragment key={b.id}>
-                    <tr className="hover:bg-surface-container-low transition-colors">
+                    <tr className="hover:bg-navy-50 transition-colors">
                       <td className="px-4 py-4">
-                        <div className="w-16 h-12 bg-surface-container rounded border border-outline-variant overflow-hidden flex items-center justify-center shrink-0">
+                        <div className="w-16 h-12 bg-surface-container rounded border border-bone-200 overflow-hidden flex items-center justify-center shrink-0">
                           {b.imageUrl
                             ? <img src={b.imageUrl} alt={b.judul} className="w-full h-full object-cover" />
-                            : <span className="text-[10px] text-outline-variant">No Img</span>
+                            : <span className="text-[10px] text-outline">Tanpa gambar</span>
                           }
                         </div>
                       </td>
@@ -271,7 +271,7 @@ export default function CmsManage() {
                         {b.ringkasan && <p className="text-xs text-on-surface-variant mt-1 line-clamp-1">{b.ringkasan}</p>}
                         <div className="flex gap-1.5 mt-1.5 flex-wrap">
                           {b.kategori && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-container/20 text-primary">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-navy-50 text-primary">
                               {b.kategori}
                             </span>
                           )}
@@ -286,7 +286,7 @@ export default function CmsManage() {
                       <td className="px-4 py-4 text-center text-xs text-on-surface-variant whitespace-nowrap">
                         <div>{new Date(b.createdAt).toLocaleDateString('id-ID')}</div>
                         {b.publishedAt && b.status === 'PUBLISHED' && (
-                          <div className="text-secondary mt-0.5">
+                          <div className="text-green-700 mt-0.5">
                             Publish: {new Date(b.publishedAt).toLocaleDateString('id-ID')}
                           </div>
                         )}
@@ -297,7 +297,7 @@ export default function CmsManage() {
                             variant="ghost" size="sm"
                             onClick={() => handleTogglePublish(b)}
                             disabled={togglingId === b.id || b.status === 'ARCHIVED'}
-                            title={b.status === 'PUBLISHED' ? 'Jadikan Draft' : 'Terbitkan'}
+                            title={b.status === 'PUBLISHED' ? 'Jadikan Draf' : 'Terbitkan'}
                             className="h-8 px-2"
                           >
                             {b.status === 'PUBLISHED' ? <FileEdit className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
@@ -346,17 +346,17 @@ export default function CmsManage() {
 
       {/* Modal Form */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-on-surface/40 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 sm:p-6 bg-navy-950/60 backdrop-blur-sm overflow-y-auto">
           <div
             ref={modalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="berita-modal-title"
-            className="bg-surface-container-lowest border border-outline-variant w-full max-w-4xl rounded-xl shadow-xl my-auto flex flex-col max-h-[90vh]"
+            className="bg-white border border-bone-200 w-full max-w-4xl rounded-xl shadow-xl my-auto flex flex-col max-h-[90vh]"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant shrink-0">
-              <h2 id="berita-modal-title" className="text-headline-sm text-on-surface">{editingId ? 'Edit Berita' : 'Tulis Berita Baru'}</h2>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-bone-200 shrink-0">
+              <h2 id="berita-modal-title" className="font-display text-xl font-bold text-on-surface">{editingId ? 'Edit Berita' : 'Tulis Berita Baru'}</h2>
               <button onClick={() => setShowModal(false)} className="p-2 rounded-lg hover:bg-surface-container text-on-surface-variant" aria-label="Tutup modal">
                 <X className="w-5 h-5" />
               </button>
@@ -376,9 +376,9 @@ export default function CmsManage() {
                 <div className="space-y-2">
                   <Label>Status</Label>
                   <Select value={formData.status} onChange={e => setFormData({ ...formData, status: e.target.value })}>
-                    <option value="DRAFT">Draft</option>
-                    <option value="PUBLISHED">Published</option>
-                    <option value="ARCHIVED">Archived</option>
+                    <option value="DRAFT">Draf</option>
+                    <option value="PUBLISHED">Terbit</option>
+                    <option value="ARCHIVED">Diarsipkan</option>
                   </Select>
                 </div>
               </div>
@@ -387,7 +387,7 @@ export default function CmsManage() {
                 <Label htmlFor="imageUrl">URL Gambar Header</Label>
                 <Input id="imageUrl" value={formData.imageUrl} onChange={e => setFormData({ ...formData, imageUrl: e.target.value })} placeholder="https://..." />
                 {formData.imageUrl && (
-                  <div className="mt-2 h-36 w-64 bg-surface-container rounded-lg overflow-hidden border border-outline-variant">
+                  <div className="mt-2 h-36 w-64 bg-surface-container rounded-lg overflow-hidden border border-bone-200">
                     <img src={formData.imageUrl} alt="preview" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />
                   </div>
                 )}
@@ -400,7 +400,7 @@ export default function CmsManage() {
                   value={formData.ringkasan}
                   onChange={e => setFormData({ ...formData, ringkasan: e.target.value })}
                   rows={2}
-                  className="w-full p-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+                  className="w-full p-3 rounded-lg border border-bone-200 bg-white text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
                   placeholder="Ringkasan singkat 1-2 kalimat yang tampil di halaman depan..."
                 />
               </div>
@@ -446,7 +446,7 @@ export default function CmsManage() {
                   {JSON.parse(formData.tags || '[]').map((tag: string, idx: number) => (
                     <span
                       key={idx}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-secondary-container/40 text-on-secondary-container"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700"
                     >
                       {tag}
                       <button
@@ -474,7 +474,7 @@ export default function CmsManage() {
                   onChange={e => setFormData({ ...formData, metaDescription: e.target.value })}
                   rows={2}
                   maxLength={160}
-                  className="w-full p-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+                  className="w-full p-3 rounded-lg border border-bone-200 bg-white text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
                   placeholder="Deskripsi singkat yang muncul di hasil pencarian Google (max 160 karakter)"
                 />
               </div>
@@ -490,7 +490,7 @@ export default function CmsManage() {
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-outline-variant flex justify-between items-center gap-3 shrink-0 bg-surface-container-low rounded-b-xl">
+            <div className="px-6 py-4 border-t border-bone-200 flex justify-between items-center gap-3 shrink-0 bg-bone-50 rounded-b-xl">
               <div>
                 {formData.status === 'PUBLISHED' && formData.slug && (
                   <Button type="button" variant="outline" size="sm" onClick={() => window.open(`/berita/${formData.slug}`, '_blank')}>

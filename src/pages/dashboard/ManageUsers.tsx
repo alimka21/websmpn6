@@ -693,26 +693,26 @@ export default function ManageUsers() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">Manajemen Pengguna</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Manajemen Pengguna</h1>
         <p className="text-on-surface-variant mt-1">Kelola data siswa, guru, dan kelas sekolah.</p>
       </div>
 
       {/* Tabs — pill style (referensi: PresensiAdmin) */}
-      <div className="flex p-1.5 bg-surface-container rounded-2xl w-fit">
+      <div className="flex p-1 border border-bone-200 bg-white rounded-3xl w-fit max-w-full overflow-x-auto">
         {tabs.map(({ id, label, Icon, count }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex shrink-0 items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
               activeTab === id
-                ? 'bg-surface-container-lowest text-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-primary'
+                ? 'bg-primary text-white'
+                : 'text-on-surface-variant hover:bg-bone-100'
             }`}
           >
             <Icon className="w-4 h-4" />
             {label}
             <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
-              activeTab === id ? 'bg-primary/10 text-primary' : 'bg-surface-container-high text-on-surface-variant'
+              activeTab === id ? 'bg-navy-50 text-primary' : 'bg-surface-container-high text-on-surface-variant'
             }`}>{count}</span>
           </button>
         ))}
@@ -725,7 +725,7 @@ export default function ManageUsers() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2 flex-1 min-w-0">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline-variant" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline" />
                 <Input value={siswaSearch} onChange={e => setSiswaSearch(e.target.value)} placeholder="Cari nama atau NIS..." className="pl-9 w-56" />
               </div>
               <Select value={siswaFilterKelas} onChange={e => setSiswaFilterKelas(e.target.value)} className="w-44 shrink-0">
@@ -733,14 +733,14 @@ export default function ManageUsers() {
                 {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
               </Select>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:shrink-0">
               <span className="text-sm text-on-surface-variant hidden sm:inline">
                 {isLoadingSiswa ? 'Memuat...' : `${filteredSiswa.length} data ditemukan`}
               </span>
               <Button onClick={() => handleDownloadTemplate('siswa')} variant="outline" className="gap-2" disabled={importing !== null}>
                 <Download className="w-4 h-4" /> Template
               </Button>
-              <Button onClick={() => handleImportClick('siswa')} variant="outline" className="gap-2 border-secondary text-on-secondary-container hover:bg-secondary-container/30" disabled={importing !== null}>
+              <Button onClick={() => handleImportClick('siswa')} variant="outline" className="gap-2 border-green-200 text-green-700 hover:bg-green-50" disabled={importing !== null}>
                 {importing === 'siswa' ? <Spinner /> : <Upload className="w-4 h-4" />}
                 {importing === 'siswa' ? 'Memproses...' : 'Import'}
               </Button>
@@ -764,7 +764,7 @@ export default function ManageUsers() {
             </div>
           )}
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
               {isLoadingSiswa ? (
                 <div className="py-16 flex flex-col items-center gap-3">
                   <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -779,7 +779,7 @@ export default function ManageUsers() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead>
-                      <tr className="border-b border-outline-variant">
+                      <tr className="border-b border-bone-200 bg-bone-50">
                         <th className="px-5 py-4 w-10">
                           <input
                             type="checkbox"
@@ -800,9 +800,9 @@ export default function ManageUsers() {
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-outline-variant/40">
+                    <tbody className="divide-y divide-bone-200">
                       {paginatedSiswa.map(u => (
-                        <tr key={u.id} className={`hover:bg-surface-container-low/50 transition-colors ${selectedSiswaIds.has(u.id) ? 'bg-primary-container/10' : ''}`}>
+                        <tr key={u.id} className={`hover:bg-navy-50 transition-colors ${selectedSiswaIds.has(u.id) ? 'bg-navy-50' : ''}`}>
                           <td className="px-4 py-3">
                             <input
                               type="checkbox"
@@ -822,13 +822,13 @@ export default function ManageUsers() {
                           <td className="px-4 py-3 text-on-surface-variant">{u.siswa?.kelas?.guru?.nama || '-'}</td>
                           <td className="px-4 py-3">
                             {u.siswa?.rfidKode
-                              ? <span className="font-mono text-xs bg-surface-container px-2 py-0.5 rounded border border-outline-variant">{u.siswa.rfidKode}</span>
+                              ? <span className="font-mono text-xs bg-surface-container px-2 py-0.5 rounded border border-bone-200">{u.siswa.rfidKode}</span>
                               : <span className="text-on-surface-variant/40 text-xs">—</span>}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex justify-center gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => openSiswaModal(u)} className="h-8 px-2 text-primary hover:bg-primary-container/15" aria-label={`Edit ${u.siswa?.nama}`}><Pencil className="w-4 h-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={() => setResetConfirm({ userId: u.id, nama: u.siswa?.nama, resetTo: u.siswa?.nis })} className="h-8 px-2 text-on-tertiary-fixed hover:bg-tertiary-fixed/50" aria-label={`Reset password ${u.siswa?.nama}`}><KeyRound className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => openSiswaModal(u)} className="h-8 px-2 text-primary hover:bg-navy-50" aria-label={`Edit ${u.siswa?.nama}`}><Pencil className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => setResetConfirm({ userId: u.id, nama: u.siswa?.nama, resetTo: u.siswa?.nis })} className="h-8 px-2 text-amber-900 hover:bg-amber-50" aria-label={`Reset password ${u.siswa?.nama}`}><KeyRound className="w-4 h-4" /></Button>
                               <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm({ id: u.id, nama: u.siswa?.nama, type: 'SISWA' })} className="h-8 px-2 text-error hover:bg-error-container" aria-label={`Hapus ${u.siswa?.nama}`}><Trash2 className="w-4 h-4" /></Button>
                             </div>
                           </td>
@@ -855,17 +855,17 @@ export default function ManageUsers() {
           {/* Filter bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline-variant" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline" />
               <Input value={guruSearch} onChange={e => setGuruSearch(e.target.value)} placeholder="Cari nama atau email..." className="pl-9 w-64" />
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:shrink-0">
               <span className="text-sm text-on-surface-variant hidden sm:inline">
                 {isLoadingGuru ? 'Memuat...' : `${filteredGuru.length} data ditemukan`}
               </span>
               <Button onClick={() => handleDownloadTemplate('guru')} variant="outline" className="gap-2" disabled={importing !== null}>
                 <Download className="w-4 h-4" /> Template
               </Button>
-              <Button onClick={() => handleImportClick('guru')} variant="outline" className="gap-2 border-secondary text-on-secondary-container hover:bg-secondary-container/30" disabled={importing !== null}>
+              <Button onClick={() => handleImportClick('guru')} variant="outline" className="gap-2 border-green-200 text-green-700 hover:bg-green-50" disabled={importing !== null}>
                 {importing === 'guru' ? <Spinner /> : <Upload className="w-4 h-4" />}
                 {importing === 'guru' ? 'Memproses...' : 'Import'}
               </Button>
@@ -875,7 +875,7 @@ export default function ManageUsers() {
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
               {isLoadingGuru ? (
                 <div className="py-16 flex flex-col items-center gap-3">
                   <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -890,7 +890,7 @@ export default function ManageUsers() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead>
-                      <tr className="border-b border-outline-variant">
+                      <tr className="border-b border-bone-200 bg-bone-50">
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">NIP</th>
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Nama Guru</th>
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Email</th>
@@ -900,15 +900,15 @@ export default function ManageUsers() {
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-outline-variant/40">
+                    <tbody className="divide-y divide-bone-200">
                       {paginatedGuru.map(u => (
-                        <tr key={u.id} className="hover:bg-surface-container-low/50 transition-colors">
+                        <tr key={u.id} className="hover:bg-navy-50 transition-colors">
                           <td className="px-4 py-3 font-mono text-xs text-on-surface-variant">{u.guru?.nip || '-'}</td>
                           <td className="px-4 py-3 font-medium text-on-surface">{u.guru?.nama}</td>
                           <td className="px-4 py-3 text-on-surface-variant">{u.email}</td>
                           <td className="px-4 py-3">
                             {u.guru?.rfidKode
-                              ? <span className="font-mono text-xs bg-surface-container px-2 py-0.5 rounded border border-outline-variant">{u.guru.rfidKode}</span>
+                              ? <span className="font-mono text-xs bg-surface-container px-2 py-0.5 rounded border border-bone-200">{u.guru.rfidKode}</span>
                               : <span className="text-on-surface-variant/40 text-xs">—</span>}
                           </td>
                           <td className="px-4 py-3 text-on-surface-variant">
@@ -930,8 +930,8 @@ export default function ManageUsers() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex justify-center gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => openGuruModal(u)} className="h-8 px-2 text-primary hover:bg-primary-container/15" aria-label={`Edit ${u.guru?.nama}`}><Pencil className="w-4 h-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={() => setResetConfirm({ userId: u.id, nama: u.guru?.nama, resetTo: u.guru?.nip || '(NIP kosong, akan direset ke password123)' })} className="h-8 px-2 text-on-tertiary-fixed hover:bg-tertiary-fixed/50" aria-label={`Reset password ${u.guru?.nama}`}><KeyRound className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => openGuruModal(u)} className="h-8 px-2 text-primary hover:bg-navy-50" aria-label={`Edit ${u.guru?.nama}`}><Pencil className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => setResetConfirm({ userId: u.id, nama: u.guru?.nama, resetTo: u.guru?.nip || '(NIP kosong, akan direset ke password123)' })} className="h-8 px-2 text-amber-900 hover:bg-amber-50" aria-label={`Reset password ${u.guru?.nama}`}><KeyRound className="w-4 h-4" /></Button>
                               <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm({ id: u.id, nama: u.guru?.nama, type: 'GURU' })} className="h-8 px-2 text-error hover:bg-error-container" aria-label={`Hapus ${u.guru?.nama}`}><Trash2 className="w-4 h-4" /></Button>
                             </div>
                           </td>
@@ -956,7 +956,7 @@ export default function ManageUsers() {
       {activeTab === 'KELAS' && (
         <div className="space-y-4">
           {guruList.length === 0 && !isLoadingGuru && (
-            <div className="flex items-center gap-2 p-3 bg-tertiary-fixed/50 border border-tertiary-fixed rounded-lg text-sm text-on-tertiary-fixed">
+            <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               Tambahkan guru terlebih dahulu sebelum membuat kelas.
             </div>
@@ -965,10 +965,10 @@ export default function ManageUsers() {
           {/* Filter bar */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline-variant" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline" />
               <Input value={kelasSearch} onChange={e => setKelasSearch(e.target.value)} placeholder="Cari nama kelas..." className="pl-9 w-64" />
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:shrink-0">
               <span className="text-sm text-on-surface-variant hidden sm:inline">
                 {isLoadingKelas ? 'Memuat...' : `${filteredKelas.length} data ditemukan`}
               </span>
@@ -983,7 +983,7 @@ export default function ManageUsers() {
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
               {isLoadingKelas ? (
                 <div className="py-16 flex flex-col items-center gap-3">
                   <div className="w-6 h-6 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -998,7 +998,7 @@ export default function ManageUsers() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead>
-                      <tr className="border-b border-outline-variant">
+                      <tr className="border-b border-bone-200 bg-bone-50">
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Nama Kelas</th>
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Tingkat</th>
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Tahun Ajaran</th>
@@ -1008,7 +1008,7 @@ export default function ManageUsers() {
                         <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-center">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-outline-variant/40">
+                    <tbody className="divide-y divide-bone-200">
                       {paginatedKelas.map(k => {
                         const guruPengajar = (k as any).guruKelas ?? [];
                         const totalPengajar = guruPengajar.length + 1; // +1 wali kelas
@@ -1017,7 +1017,7 @@ export default function ManageUsers() {
                           ...guruPengajar.map((gk: any) => gk.guru?.nama).filter(Boolean)
                         ].join(', ');
                         return (
-                        <tr key={k.id} className="hover:bg-surface-container-low/50 transition-colors">
+                        <tr key={k.id} className="hover:bg-navy-50 transition-colors">
                           <td className="px-4 py-3 font-semibold text-on-surface">{k.nama}</td>
                           <td className="px-4 py-3"><Badge variant="outline">{k.tingkat}</Badge></td>
                           <td className="px-4 py-3 text-on-surface-variant">{k.tahunAjaran}</td>
@@ -1032,7 +1032,7 @@ export default function ManageUsers() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex justify-center gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => openKelasModal(k)} className="h-8 px-2 text-primary hover:bg-primary-container/15" aria-label={`Edit kelas ${k.nama}`}><Pencil className="w-4 h-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => openKelasModal(k)} className="h-8 px-2 text-primary hover:bg-navy-50" aria-label={`Edit kelas ${k.nama}`}><Pencil className="w-4 h-4" /></Button>
                               <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm({ id: k.id, nama: k.nama, type: 'KELAS' })} className="h-8 px-2 text-error hover:bg-error-container" aria-label={`Hapus kelas ${k.nama}`}><Trash2 className="w-4 h-4" /></Button>
                             </div>
                           </td>
@@ -1056,16 +1056,16 @@ export default function ManageUsers() {
 
       {/* ════ MODAL SISWA ════ */}
       {showSiswaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={siswaModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="siswa-modal-title"
-            className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="px-6 pt-6 pb-4 border-b border-outline-variant">
-              <h2 id="siswa-modal-title" className="text-lg font-bold text-on-surface">{editingSiswaId ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h2>
+            <div className="px-6 pt-6 pb-4 border-b border-bone-200">
+              <h2 id="siswa-modal-title" className="font-display text-lg font-bold text-on-surface">{editingSiswaId ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h2>
             </div>
             <form onSubmit={handleSaveSiswa}>
               <div className="px-6 py-5 space-y-4">
@@ -1073,7 +1073,7 @@ export default function ManageUsers() {
                   <Label htmlFor="s-nis">NIS <span className="text-error">*</span></Label>
                   <Input id="s-nis" value={siswaForm.nis} onChange={e => setSiswaForm(f => ({ ...f, nis: e.target.value }))} placeholder="Contoh: 12345" />
                   <FieldError msg={siswaErrors.nis} />
-                  {!editingSiswaId && <p className="text-xs text-outline-variant">Email & password default dibuat otomatis dari NIS.</p>}
+                  {!editingSiswaId && <p className="text-xs text-outline">Email & password default dibuat otomatis dari NIS.</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="s-nama">Nama Lengkap <span className="text-error">*</span></Label>
@@ -1089,12 +1089,12 @@ export default function ManageUsers() {
                   <FieldError msg={siswaErrors.kelasId} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="s-rfid">Kode RFID <span className="text-outline-variant text-xs">(opsional)</span></Label>
+                  <Label htmlFor="s-rfid">Kode RFID <span className="text-outline text-xs">(opsional)</span></Label>
                   <Input id="s-rfid" value={siswaForm.rfidKode} onChange={e => setSiswaForm(f => ({ ...f, rfidKode: e.target.value }))} placeholder="Kode kartu RFID siswa" />
-                  <p className="text-xs text-outline-variant">Kosongkan jika belum ada kartu RFID.</p>
+                  <p className="text-xs text-outline">Kosongkan jika belum ada kartu RFID.</p>
                 </div>
                 {!editingSiswaId && siswaForm.nis && (
-                  <div className="p-3 bg-surface-container-low rounded-lg text-xs text-on-surface-variant border border-outline-variant space-y-1">
+                  <div className="p-3 bg-bone-50 rounded-lg text-xs text-on-surface-variant border border-bone-200 space-y-1">
                     <p>Email login: <span className="font-mono font-semibold">{siswaForm.nis}@siswa.sch.id</span></p>
                     <p>Password default: <span className="font-mono font-semibold">{siswaForm.nis}</span></p>
                   </div>
@@ -1113,16 +1113,16 @@ export default function ManageUsers() {
 
       {/* ════ MODAL GURU ════ */}
       {showGuruModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={guruModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="guru-modal-title"
-            className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
+            className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
           >
-            <div className="px-6 pt-6 pb-4 border-b border-outline-variant shrink-0">
-              <h2 id="guru-modal-title" className="text-lg font-bold text-on-surface">{editingGuruId ? 'Edit Data Guru' : 'Tambah Guru Baru'}</h2>
+            <div className="px-6 pt-6 pb-4 border-b border-bone-200 shrink-0">
+              <h2 id="guru-modal-title" className="font-display text-lg font-bold text-on-surface">{editingGuruId ? 'Edit Data Guru' : 'Tambah Guru Baru'}</h2>
             </div>
             <form onSubmit={handleSaveGuru} className="flex flex-col min-h-0">
               <div className="px-6 py-5 space-y-4 overflow-y-auto">
@@ -1130,7 +1130,7 @@ export default function ManageUsers() {
                 {/* ── Foto Profil (hanya saat edit) ── */}
                 {editingGuruId && (
                   <div className="space-y-2">
-                    <Label>Foto Profil <span className="text-outline-variant font-normal text-xs">(potrait, maks 3 MB)</span></Label>
+                    <Label>Foto Profil <span className="text-outline font-normal text-xs">(potrait, maks 3 MB)</span></Label>
                     <div className="flex items-start gap-4">
                       {/* Preview foto */}
                       <div className="relative shrink-0">
@@ -1138,10 +1138,10 @@ export default function ManageUsers() {
                           <img
                             src={fotoPreview || guruCurrentFoto!}
                             alt="Foto guru"
-                            className="w-20 h-28 object-cover rounded-xl border border-outline-variant shadow-sm"
+                            className="w-20 h-28 object-cover rounded-xl border border-bone-200 shadow-sm"
                           />
                         ) : (
-                          <div className="w-20 h-28 rounded-xl bg-surface-container border border-outline-variant flex items-center justify-center">
+                          <div className="w-20 h-28 rounded-xl bg-surface-container border border-bone-200 flex items-center justify-center">
                             <Camera className="w-7 h-7 text-outline/50" />
                           </div>
                         )}
@@ -1170,7 +1170,7 @@ export default function ManageUsers() {
                         <button
                           type="button"
                           onClick={() => fotoInputRef.current?.click()}
-                          className="px-3 py-2 rounded-lg border border-outline-variant text-sm text-on-surface hover:bg-surface-container transition-colors text-left"
+                          className="px-3 py-2 rounded-lg border border-bone-200 text-sm text-on-surface hover:bg-surface-container transition-colors text-left"
                         >
                           {guruCurrentFoto || fotoPreview ? 'Ganti Foto' : 'Pilih Foto'}
                         </button>
@@ -1203,11 +1203,11 @@ export default function ManageUsers() {
                   <FieldError msg={guruErrors.email} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="g-nip">NIP <span className="text-outline-variant font-normal">(opsional)</span></Label>
+                  <Label htmlFor="g-nip">NIP <span className="text-outline font-normal">(opsional)</span></Label>
                   <Input id="g-nip" value={guruForm.nip} onChange={e => setGuruForm(f => ({ ...f, nip: e.target.value }))} placeholder="NIP" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="g-rfid">Kode RFID <span className="text-outline-variant font-normal">(opsional, untuk tap kiosk)</span></Label>
+                  <Label htmlFor="g-rfid">Kode RFID <span className="text-outline font-normal">(opsional, untuk tap kiosk)</span></Label>
                   <Input id="g-rfid" value={guruForm.rfidKode} onChange={e => setGuruForm(f => ({ ...f, rfidKode: e.target.value }))} placeholder="Kode kartu RFID guru" />
                 </div>
                 <div className="space-y-1.5">
@@ -1216,7 +1216,7 @@ export default function ManageUsers() {
                   {guruMapelList.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-2">
                       {guruMapelList.map(m => (
-                        <span key={m} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container/40 text-primary text-xs font-medium border border-primary/20">
+                        <span key={m} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy-50 text-primary text-xs font-medium border border-primary/20">
                           {m}
                           <button type="button" onClick={() => setGuruMapelList(l => l.filter(x => x !== m))} className="hover:text-error ml-0.5" aria-label={`Hapus ${m}`}>×</button>
                         </span>
@@ -1250,7 +1250,7 @@ export default function ManageUsers() {
                   </div>
                 )}
               </div>
-              <div className="px-6 pb-6 pt-2 flex justify-end gap-3 shrink-0 border-t border-outline-variant/40">
+              <div className="px-6 pb-6 pt-2 flex justify-end gap-3 shrink-0 border-t border-bone-200">
                 <Button type="button" variant="outline" onClick={() => setShowGuruModal(false)} disabled={isSubmittingGuru}>Batal</Button>
                 <Button type="submit" disabled={isSubmittingGuru} className="bg-primary hover:bg-primary/90">
                   {isSubmittingGuru ? <><Spinner />Menyimpan...</> : 'Simpan'}
@@ -1263,16 +1263,16 @@ export default function ManageUsers() {
 
       {/* ════ MODAL KELAS ════ */}
       {showKelasModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={kelasModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="kelas-modal-title"
-            className="w-full max-w-md bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="px-6 pt-6 pb-4 border-b border-outline-variant">
-              <h2 id="kelas-modal-title" className="text-lg font-bold text-on-surface">{editingKelasId ? 'Edit Kelas' : 'Tambah Kelas Baru'}</h2>
+            <div className="px-6 pt-6 pb-4 border-b border-bone-200">
+              <h2 id="kelas-modal-title" className="font-display text-lg font-bold text-on-surface">{editingKelasId ? 'Edit Kelas' : 'Tambah Kelas Baru'}</h2>
             </div>
             <form onSubmit={handleSaveKelas}>
               <div className="px-6 py-5 space-y-4">
@@ -1290,7 +1290,7 @@ export default function ManageUsers() {
                       ))}
                     </Select>
                     {siteConfig.jenjang && (
-                      <p className="text-[10px] text-outline-variant mt-1">Sesuai jenjang {siteConfig.jenjang}</p>
+                      <p className="text-[10px] text-outline mt-1">Sesuai jenjang {siteConfig.jenjang}</p>
                     )}
                   </div>
                   <div className="space-y-1.5">
@@ -1310,7 +1310,7 @@ export default function ManageUsers() {
 
                 <div className="space-y-1.5">
                   <Label>Guru Pengajar <span className="text-on-surface-variant font-normal text-xs">(wali kelas otomatis termasuk)</span></Label>
-                  <div className="border border-outline-variant rounded-lg max-h-44 overflow-y-auto divide-y divide-outline-variant/40">
+                  <div className="border border-bone-200 rounded-lg max-h-44 overflow-y-auto divide-y divide-bone-200">
                     {guruList.length === 0 ? (
                       <p className="px-3 py-2 text-xs text-on-surface-variant">Belum ada guru.</p>
                     ) : guruList.filter(u => u.guru).map(u => {
@@ -1318,7 +1318,7 @@ export default function ManageUsers() {
                       const isWali = gid === kelasForm.guruId;
                       const checked = isWali || kelasTeacherIds.includes(gid);
                       return (
-                        <label key={gid} className={`flex items-center gap-3 px-3 py-2 cursor-pointer text-sm transition-colors ${checked ? 'bg-primary-container/10' : 'hover:bg-surface-container-low'} ${isWali ? 'opacity-60' : ''}`}>
+                        <label key={gid} className={`flex items-center gap-3 px-3 py-2 cursor-pointer text-sm transition-colors ${checked ? 'bg-navy-50' : 'hover:bg-navy-50'} ${isWali ? 'opacity-60' : ''}`}>
                           <input
                             type="checkbox"
                             className="w-4 h-4 accent-primary"
@@ -1353,13 +1353,13 @@ export default function ManageUsers() {
 
       {/* ════ MODAL KONFIRMASI HAPUS ════ */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={deleteModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-modal-title"
-            className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
+            className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
           >
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
@@ -1391,7 +1391,7 @@ export default function ManageUsers() {
                     </ul>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 bg-tertiary-fixed/30 border border-tertiary-fixed/50 rounded-lg px-3 py-2 text-xs text-on-tertiary-fixed">
+                <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-900">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   <p>Jika guru masih menjadi <strong>wali kelas dengan siswa aktif</strong>, penghapusan akan diblokir — pindahkan siswa terlebih dahulu.</p>
                 </div>
@@ -1410,13 +1410,13 @@ export default function ManageUsers() {
 
       {/* ════ MODAL KONFIRMASI HAPUS BANYAK SISWA ════ */}
       {showBulkDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={bulkDeleteModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="bulk-delete-modal-title"
-            className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
+            className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
           >
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
@@ -1439,16 +1439,16 @@ export default function ManageUsers() {
 
       {/* ════ MODAL RESET PASSWORD ════ */}
       {resetConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={resetModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="reset-modal-title"
-            className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
+            className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200 p-6 text-center space-y-4"
           >
-            <div className="w-12 h-12 bg-tertiary-fixed/70 rounded-full flex items-center justify-center mx-auto">
-              <KeyRound className="w-6 h-6 text-on-tertiary-fixed" />
+            <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mx-auto">
+              <KeyRound className="w-6 h-6 text-amber-900" />
             </div>
             <div>
               <h3 id="reset-modal-title" className="font-bold text-on-surface text-lg">Reset Password?</h3>
@@ -1461,7 +1461,7 @@ export default function ManageUsers() {
             </div>
             <div className="flex gap-3 justify-center">
               <Button variant="outline" onClick={() => setResetConfirm(null)} disabled={isResetting}>Batal</Button>
-              <Button onClick={handleResetPassword} disabled={isResetting} className="bg-tertiary hover:bg-tertiary/90 text-white">
+              <Button onClick={handleResetPassword} disabled={isResetting} className="bg-amber-700 hover:bg-amber-800 text-white">
                 {isResetting ? <><Spinner />Mereset...</> : 'Ya, Reset'}
               </Button>
             </div>
@@ -1481,27 +1481,27 @@ export default function ManageUsers() {
 
       {/* ════ MODAL HASIL IMPORT ════ */}
       {importResult && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-inverse-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={importResultModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="import-result-title"
-            className="w-full max-w-lg bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl animate-in fade-in zoom-in-95 duration-200"
+            className="w-full max-w-lg bg-white rounded-3xl border border-bone-200 shadow-xl animate-in fade-in zoom-in-95 duration-200"
           >
-            <div className="px-6 pt-6 pb-4 border-b border-outline-variant">
-              <h2 id="import-result-title" className="text-lg font-bold text-on-surface">
+            <div className="px-6 pt-6 pb-4 border-b border-bone-200">
+              <h2 id="import-result-title" className="font-display text-lg font-bold text-on-surface">
                 Hasil Import {importResultType === 'siswa' ? 'Siswa' : 'Guru'}
               </h2>
             </div>
             <div className="px-6 py-5 space-y-3">
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg bg-secondary-container/30 border border-secondary/20 p-3 text-center">
-                  <CheckCircle2 className="w-5 h-5 text-secondary mx-auto mb-1" />
-                  <p className="text-2xl font-bold text-on-secondary-container">{importResult.created}</p>
-                  <p className="text-xs text-secondary mt-0.5">Berhasil</p>
+                <div className="rounded-lg bg-green-50 border border-green-200 p-3 text-center">
+                  <CheckCircle2 className="w-5 h-5 text-green-700 mx-auto mb-1" />
+                  <p className="text-2xl font-bold text-green-700">{importResult.created}</p>
+                  <p className="text-xs text-green-700 mt-0.5">Berhasil</p>
                 </div>
-                <div className="rounded-lg bg-surface-container-low border border-outline-variant p-3 text-center">
+                <div className="rounded-lg bg-bone-50 border border-bone-200 p-3 text-center">
                   <p className="text-2xl font-bold text-on-surface">{importResult.skipped}</p>
                   <p className="text-xs text-on-surface-variant mt-0.5">Sudah ada (skip)</p>
                 </div>
@@ -1536,15 +1536,15 @@ export default function ManageUsers() {
 
       {/* ════ MODAL: MANAGE KELAS GURU ════ */}
       {showManageKelasGuruModal && selectedGuruForKelas && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowManageKelasGuruModal(false)}>
+        <div className="fixed inset-0 m-0! bg-navy-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowManageKelasGuruModal(false)}>
           <div
             ref={manageKelasGuruModalRef}
             className="bg-surface rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-6 py-5 border-b border-outline-variant bg-surface-container-low">
-              <h2 className="text-xl font-semibold text-on-surface flex items-center gap-3">
+            <div className="px-6 py-5 border-b border-bone-200 bg-bone-50">
+              <h2 className="font-display text-xl font-bold text-on-surface flex items-center gap-3">
                 <BookOpen className="w-6 h-6 text-primary" />
                 Manage Kelas: {selectedGuruForKelas.guru.nama}
               </h2>
@@ -1591,9 +1591,9 @@ export default function ManageUsers() {
                           <p className="text-xs text-on-surface-variant mb-2 font-medium">Kelas Mengajar:</p>
                           <div className="space-y-2">
                             {selectedGuruForKelas.guru.guruKelas.map(gk => (
-                              <div key={gk.kelas?.id} className="flex items-center justify-between p-3 bg-surface-container rounded-lg border border-outline-variant">
+                              <div key={gk.kelas?.id} className="flex items-center justify-between p-3 bg-surface-container rounded-lg border border-bone-200">
                                 <div className="flex items-center gap-2">
-                                  <BookOpen className="w-4 h-4 text-secondary" />
+                                  <BookOpen className="w-4 h-4 text-green-700" />
                                   <span className="font-medium text-on-surface">{gk.kelas?.nama}</span>
                                 </div>
                                 <button
@@ -1626,7 +1626,7 @@ export default function ManageUsers() {
                           return !isWaliKelas && !isMengajar;
                         })
                         .map(k => (
-                          <div key={k.id} className="flex items-center justify-between p-3 bg-surface-container rounded-lg border border-outline-variant hover:border-primary/50 transition-colors">
+                          <div key={k.id} className="flex items-center justify-between p-3 bg-surface-container rounded-lg border border-bone-200 hover:border-primary/50 transition-colors">
                             <div>
                               <div className="font-medium text-on-surface">{k.nama}</div>
                               <div className="text-xs text-on-surface-variant">
@@ -1657,7 +1657,7 @@ export default function ManageUsers() {
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t border-outline-variant bg-surface-container-low flex justify-end">
+            <div className="px-6 py-4 border-t border-bone-200 bg-bone-50 flex justify-end">
               <Button onClick={() => setShowManageKelasGuruModal(false)} variant="outline">
                 Tutup
               </Button>

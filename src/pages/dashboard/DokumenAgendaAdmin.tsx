@@ -5,6 +5,7 @@ import {
   ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
+import { ErrorState } from '../../components/ui/ErrorState';
 import api from '../../lib/api';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -36,6 +37,9 @@ type Tab = 'dokumen' | 'agenda';
 export default function DokumenAgendaAdmin() {
   const [tab, setTab] = useState<Tab>('dokumen');
 
+  const [gagalDok, setGagalDok] = useState(false);
+  const [gagalAgd, setGagalAgd] = useState(false);
+
   // ── Dokumen state ────────────────────────────────────────────────────────
   const [dokumen, setDokumen]       = useState<Dokumen[]>([]);
   const [loadingDok, setLoadingDok] = useState(false);
@@ -59,15 +63,17 @@ export default function DokumenAgendaAdmin() {
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const loadDokumen = useCallback(async () => {
     setLoadingDok(true);
+    setGagalDok(false);
     try { setDokumen(await api.get('/api/dokumen/all') as Dokumen[]); }
-    catch { toast.error('Gagal memuat dokumen'); }
+    catch { setGagalDok(true); toast.error('Gagal memuat dokumen'); }
     finally { setLoadingDok(false); }
   }, []);
 
   const loadAgenda = useCallback(async () => {
     setLoadingAgd(true);
+    setGagalAgd(false);
     try { setAgenda(await api.get('/api/agenda/all') as Agenda[]); }
-    catch { toast.error('Gagal memuat agenda'); }
+    catch { setGagalAgd(true); toast.error('Gagal memuat agenda'); }
     finally { setLoadingAgd(false); }
   }, []);
 
@@ -194,13 +200,13 @@ export default function DokumenAgendaAdmin() {
     <div className="space-y-6">
 
       {/* Tabs */}
-      <div className="flex p-1.5 bg-surface-container rounded-2xl w-fit">
+      <div className="flex p-1 border border-bone-200 bg-white rounded-3xl w-fit max-w-full overflow-x-auto">
         {([
           { key: 'dokumen', label: 'Dokumen Sekolah', Icon: FileText },
           { key: 'agenda',  label: 'Agenda Sekolah',  Icon: Calendar },
         ] as { key: Tab; label: string; Icon: React.ElementType }[]).map(({ key, label, Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${tab === key ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}>
+            className={`flex shrink-0 items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${tab === key ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-bone-100'}`}>
             <Icon className="w-4 h-4" /> {label}
           </button>
         ))}
@@ -219,18 +225,20 @@ export default function DokumenAgendaAdmin() {
             </Button>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
             {loadingDok ? (
               <div className="py-16 text-center text-on-surface-variant">Memuat...</div>
+            ) : gagalDok ? (
+              <ErrorState message="Dokumen gagal dimuat." onRetry={loadDokumen} />
             ) : dokumen.length === 0 ? (
               <div className="py-16 text-center space-y-2">
                 <FileText className="w-10 h-10 text-outline mx-auto" />
                 <p className="text-on-surface-variant">Belum ada dokumen. Klik tombol Tambah untuk mulai.</p>
               </div>
             ) : (
-              <table className="w-full text-left border-collapse">
+              <div className="overflow-x-auto"><table className="w-full min-w-max text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-outline-variant">
+                  <tr className="border-b border-bone-200 bg-bone-50">
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider w-20">Urutan</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Judul Dokumen</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Link</th>
@@ -238,9 +246,9 @@ export default function DokumenAgendaAdmin() {
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/40">
+                <tbody className="divide-y divide-bone-200">
                   {dokumen.map((d, idx) => (
-                    <tr key={d.id} className="hover:bg-surface-container-low/50 transition-colors group">
+                    <tr key={d.id} className="hover:bg-navy-50 transition-colors group">
                       <td className="px-5 py-4">
                         <div className="flex gap-1">
                           <button onClick={() => moveUrutan(d.id, 'up')} disabled={idx === 0}
@@ -286,7 +294,7 @@ export default function DokumenAgendaAdmin() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </div>
@@ -305,18 +313,20 @@ export default function DokumenAgendaAdmin() {
             </Button>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden shadow-[0px_4px_20px_rgba(0,0,0,0.03)]">
+          <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden shadow-sm">
             {loadingAgd ? (
               <div className="py-16 text-center text-on-surface-variant">Memuat...</div>
+            ) : gagalAgd ? (
+              <ErrorState message="Agenda gagal dimuat." onRetry={loadAgenda} />
             ) : agenda.length === 0 ? (
               <div className="py-16 text-center space-y-2">
                 <Calendar className="w-10 h-10 text-outline mx-auto" />
                 <p className="text-on-surface-variant">Belum ada agenda. Klik tombol Tambah untuk mulai.</p>
               </div>
             ) : (
-              <table className="w-full text-left border-collapse">
+              <div className="overflow-x-auto"><table className="w-full min-w-max text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-outline-variant">
+                  <tr className="border-b border-bone-200 bg-bone-50">
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Agenda</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Waktu</th>
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Lokasi</th>
@@ -324,9 +334,9 @@ export default function DokumenAgendaAdmin() {
                     <th className="px-5 py-4 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/40">
+                <tbody className="divide-y divide-bone-200">
                   {agenda.map(a => (
-                    <tr key={a.id} className="hover:bg-surface-container-low/50 transition-colors group">
+                    <tr key={a.id} className="hover:bg-navy-50 transition-colors group">
                       <td className="px-4 py-3 font-medium text-on-surface">{a.judul}</td>
                       <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">{fmtWaktu(a.waktu)}</td>
                       <td className="px-4 py-3 text-on-surface-variant">{a.lokasi || '—'}</td>
@@ -353,7 +363,7 @@ export default function DokumenAgendaAdmin() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </div>
         </div>
@@ -361,9 +371,9 @@ export default function DokumenAgendaAdmin() {
 
       {/* ── Modal: Dokumen Form ── */}
       {showDokForm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl">
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-outline-variant">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-bone-200 shadow-xl">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-bone-200">
               <h3 className="font-semibold text-on-surface">{editDok ? 'Edit Dokumen' : 'Tambah Dokumen'}</h3>
               <button onClick={() => setShowDokForm(false)} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
                 <X className="w-4 h-4" />
@@ -374,19 +384,19 @@ export default function DokumenAgendaAdmin() {
                 <label className="text-sm font-medium text-on-surface-variant">Judul Dokumen</label>
                 <input value={dokForm.judul} onChange={e => setDokForm(p => ({ ...p, judul: e.target.value }))}
                   placeholder="Contoh: Kurikulum 2024"
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Link Google Drive</label>
                 <input value={dokForm.linkDrive} onChange={e => setDokForm(p => ({ ...p, linkDrive: e.target.value }))}
                   placeholder="https://drive.google.com/file/d/..."
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
                 <p className="text-xs text-on-surface-variant">Pastikan link sudah dibagikan publik (Anyone with the link)</p>
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Urutan Tampil</label>
                 <input type="number" min="0" value={dokForm.urutan} onChange={e => setDokForm(p => ({ ...p, urutan: e.target.value }))}
-                  className="w-28 px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-28 px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
                 <p className="text-xs text-on-surface-variant">Angka lebih kecil = tampil lebih awal</p>
               </div>
             </div>
@@ -402,9 +412,9 @@ export default function DokumenAgendaAdmin() {
 
       {/* ── Modal: Agenda Form ── */}
       {showAgdForm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl">
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-outline-variant">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-bone-200 shadow-xl">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-bone-200">
               <h3 className="font-semibold text-on-surface">{editAgd ? 'Edit Agenda' : 'Tambah Agenda'}</h3>
               <button onClick={() => setShowAgdForm(false)} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
                 <X className="w-4 h-4" />
@@ -415,18 +425,18 @@ export default function DokumenAgendaAdmin() {
                 <label className="text-sm font-medium text-on-surface-variant">Judul Agenda</label>
                 <input value={agdForm.judul} onChange={e => setAgdForm(p => ({ ...p, judul: e.target.value }))}
                   placeholder="Contoh: Rapat Orang Tua Murid"
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Waktu Pelaksanaan</label>
                 <input type="datetime-local" value={agdForm.waktu} onChange={e => setAgdForm(p => ({ ...p, waktu: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-on-surface-variant">Lokasi <span className="text-on-surface-variant/60">(opsional)</span></label>
                 <input value={agdForm.lokasi} onChange={e => setAgdForm(p => ({ ...p, lokasi: e.target.value }))}
                   placeholder="Contoh: Aula Utama"
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
+                  className="w-full px-3 py-2.5 border border-bone-200 rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none" />
               </div>
             </div>
             <div className="px-6 pb-6 flex gap-3">
@@ -441,8 +451,8 @@ export default function DokumenAgendaAdmin() {
 
       {/* ── Confirm Delete Dokumen ── */}
       {delDokId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
             </div>
@@ -460,8 +470,8 @@ export default function DokumenAgendaAdmin() {
 
       {/* ── Confirm Delete Agenda ── */}
       {delAgdId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-[60] m-0! flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-bone-200 shadow-xl p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-error-container rounded-full flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6 text-error" />
             </div>

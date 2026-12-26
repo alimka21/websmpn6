@@ -16,6 +16,7 @@ interface FiturItem { icon: string; title: string; desc: string }
 import { Button } from '../../components/ui/button';
 import { Input, Label } from '../../components/ui/input';
 import api from '../../lib/api';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import { invalidateSiteConfig } from '../../hooks/useSiteConfig';
 
 type Config = Record<string, string | null>;
@@ -27,13 +28,13 @@ const Spinner = () => (
 const Section = ({
   icon: Icon, title, description, children,
 }: { icon: any; title: string; description: string; children: React.ReactNode }) => (
-  <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+  <section className="bg-white border border-bone-200 rounded-3xl p-6">
     <div className="flex items-start gap-3 mb-5">
-      <div className="w-10 h-10 rounded-lg bg-primary-container/15 text-primary flex items-center justify-center shrink-0">
+      <div className="w-10 h-10 rounded-lg bg-navy-50 text-primary flex items-center justify-center shrink-0">
         <Icon className="w-5 h-5" />
       </div>
       <div>
-        <h2 className="text-headline-sm text-on-surface">{title}</h2>
+        <h2 className="font-display text-xl font-bold text-on-surface">{title}</h2>
         <p className="text-sm text-on-surface-variant">{description}</p>
       </div>
     </div>
@@ -60,7 +61,7 @@ const TextAreaField = ({
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
       rows={rows}
-      className="flex w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface shadow-sm transition-colors placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex w-full rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm text-on-surface shadow-sm transition-colors placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
     />
   </div>
 );
@@ -107,7 +108,7 @@ const ImageField: React.FC<ImageFieldProps> = ({ label, hint, value, onChange, p
       <p className="text-xs text-on-surface-variant">{hint}</p>
       {value ? (
         <div className="relative inline-block">
-          <img src={value} alt={label} className={`rounded-lg border border-outline-variant object-cover ${aspectClass} bg-surface-container-low`} />
+          <img src={value} alt={label} className={`rounded-lg border border-bone-200 object-cover ${aspectClass} bg-bone-50`} />
           <button
             type="button"
             onClick={() => onChange('')}
@@ -122,7 +123,7 @@ const ImageField: React.FC<ImageFieldProps> = ({ label, hint, value, onChange, p
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className={`flex flex-col items-center justify-center w-full rounded-lg border-2 border-dashed border-outline-variant bg-surface-container-low hover:bg-surface-container transition-colors ${aspectClass}`}
+          className={`flex flex-col items-center justify-center w-full rounded-lg border-2 border-dashed border-bone-200 bg-bone-50 hover:bg-surface-container transition-colors ${aspectClass}`}
         >
           {uploading ? (
             <div className="w-6 h-6 border-2 border-primary/40 border-t-primary rounded-full animate-spin" />
@@ -175,6 +176,9 @@ export default function SiteSettings() {
   const [logoForm, setLogoForm]           = useState(LOGO_EMPTY);
   const [logoSaving, setLogoSaving]       = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [logoHapus, setLogoHapus]         = useState<LogoMitraItem | null>(null);
+  const [logoDeleting, setLogoDeleting]   = useState(false);
+  const hapusLogoRef = useModalA11y<HTMLDivElement>(logoHapus !== null, () => setLogoHapus(null));
   const logoImgRef                        = useRef<HTMLInputElement | null>(null);
 
   const fetchLogos = async () => {
@@ -182,7 +186,7 @@ export default function SiteSettings() {
       setLogoLoading(true);
       const r: any = await api.get('/api/admin/logo-mitra');
       setLogoList(Array.isArray(r) ? r : []);
-    } catch { /* noop */ } finally { setLogoLoading(false); }
+    } catch { toast.error('Gagal memuat logo mitra'); } finally { setLogoLoading(false); }
   };
 
   useEffect(() => { fetchLogos(); }, []);
@@ -235,15 +239,17 @@ export default function SiteSettings() {
     } finally { setLogoSaving(false); }
   };
 
-  const deleteLogo = async (id: string, nama: string) => {
-    if (!window.confirm(`Hapus logo "${nama}"?`)) return;
+  const deleteLogo = async () => {
+    if (!logoHapus) return;
+    setLogoDeleting(true);
     try {
-      await api.delete(`/api/admin/logo-mitra/${id}`);
+      await api.delete(`/api/admin/logo-mitra/${logoHapus.id}`);
       toast.success('Logo dihapus');
+      setLogoHapus(null);
       fetchLogos();
     } catch (err: any) {
       toast.error(err?.message || 'Gagal menghapus');
-    }
+    } finally { setLogoDeleting(false); }
   };
 
   const toggleLogoActive = async (logo: LogoMitraItem) => {
@@ -383,7 +389,7 @@ export default function SiteSettings() {
     <div className="space-y-6 pb-24">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-headline-md text-on-surface">Pengaturan Situs</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Pengaturan Situs</h1>
           <p className="text-on-surface-variant mt-1">Atur konten landing page yang dilihat publik.</p>
         </div>
         <Button onClick={handleSave} disabled={isSaving}>
@@ -399,7 +405,7 @@ export default function SiteSettings() {
           <select
             value={get('jenjang') || ''}
             onChange={e => set('jenjang', e.target.value)}
-            className="flex h-10 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="flex h-10 w-full rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           >
             <option value="">— Pilih jenjang —</option>
             <option value="SD">SD (Sekolah Dasar)</option>
@@ -498,8 +504,8 @@ export default function SiteSettings() {
 
       <Section icon={Sparkles} title="Fitur Unggulan" description="Daftar fitur yang ditonjolkan di landing (3–6 item ideal). Pilih ikon dari preset.">
         {fiturList.length === 0 ? (
-          <div className="text-center py-8 border-2 border-dashed border-outline-variant rounded-xl text-on-surface-variant">
-            <Sparkles className="w-8 h-8 mx-auto mb-2 text-outline-variant" />
+          <div className="text-center py-8 border-2 border-dashed border-bone-200 rounded-xl text-on-surface-variant">
+            <Sparkles className="w-8 h-8 mx-auto mb-2 text-outline" />
             <p className="text-sm mb-3">Belum ada fitur. Default fitur (Ujian Online, Presensi, Tracer Alumni) akan dipakai.</p>
             <Button type="button" variant="outline" size="sm" onClick={addFitur}>
               <Plus className="w-4 h-4 mr-1.5" /> Tambah Fitur
@@ -508,7 +514,7 @@ export default function SiteSettings() {
         ) : (
           <div className="space-y-4">
             {fiturList.map((f, i) => (
-              <div key={i} className="border border-outline-variant rounded-xl p-4 bg-surface-container-low space-y-3">
+              <div key={i} className="border border-bone-200 rounded-xl p-4 bg-bone-50 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-on-surface">Fitur #{i + 1}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => removeFitur(i)} className="text-error hover:bg-error-container">
@@ -521,7 +527,7 @@ export default function SiteSettings() {
                     <select
                       value={f.icon}
                       onChange={e => updateFitur(i, { icon: e.target.value })}
-                      className="flex h-10 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                      className="flex h-10 w-full rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm text-on-surface shadow-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     >
                       {FITUR_ICON_KEYS.map(k => <option key={k} value={k}>{k}</option>)}
                     </select>
@@ -559,7 +565,7 @@ export default function SiteSettings() {
             placeholder="https://www.google.com/maps/embed?pb=!1m18..."
           />
           {get('mapsEmbedUrl') && (
-            <div className="mt-2 rounded-lg overflow-hidden border border-outline-variant">
+            <div className="mt-2 rounded-lg overflow-hidden border border-bone-200">
               <iframe
                 src={get('mapsEmbedUrl')}
                 className="w-full h-64"
@@ -594,7 +600,7 @@ export default function SiteSettings() {
         {logoLoading ? (
           <p className="text-sm text-on-surface-variant py-4 text-center">Memuat...</p>
         ) : logoList.length === 0 ? (
-          <div className="text-center py-8 text-on-surface-variant border border-dashed border-outline-variant rounded-xl">
+          <div className="text-center py-8 text-on-surface-variant border border-dashed border-bone-200 rounded-xl">
             <ImageI className="w-8 h-8 mx-auto mb-2 opacity-40" />
             <p className="text-sm">Belum ada logo. Klik "Tambah Logo" untuk menambahkan.</p>
           </div>
@@ -603,7 +609,7 @@ export default function SiteSettings() {
             {logoList.map(logo => (
               <div
                 key={logo.id}
-                className={`border rounded-xl p-3 flex flex-col gap-2 transition-opacity ${logo.isActive ? 'border-outline-variant' : 'border-outline-variant/40 opacity-50'}`}
+                className={`border rounded-xl p-3 flex flex-col gap-2 transition-opacity ${logo.isActive ? 'border-bone-200' : 'border-bone-200 opacity-50'}`}
               >
                 <div className="h-14 flex items-center justify-center bg-surface-container rounded-lg overflow-hidden">
                   <img src={logo.imageUrl} alt={logo.nama} className="h-12 w-full object-contain" />
@@ -618,18 +624,18 @@ export default function SiteSettings() {
                   <button
                     onClick={() => toggleLogoActive(logo)}
                     title={logo.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                    className="flex-1 flex items-center justify-center py-1.5 rounded-lg text-xs border border-outline-variant hover:bg-surface-container transition-colors"
+                    className="flex-1 flex items-center justify-center py-1.5 rounded-lg text-xs border border-bone-200 hover:bg-surface-container transition-colors"
                   >
                     {logo.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     onClick={() => openLogoModal(logo)}
-                    className="flex-1 flex items-center justify-center py-1.5 rounded-lg text-xs border border-outline-variant hover:bg-surface-container transition-colors"
+                    className="flex-1 flex items-center justify-center py-1.5 rounded-lg text-xs border border-bone-200 hover:bg-surface-container transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => deleteLogo(logo.id, logo.nama)}
+                    onClick={() => setLogoHapus(logo)}
                     className="flex-1 flex items-center justify-center py-1.5 rounded-lg text-xs border border-error/30 text-error hover:bg-error-container transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -643,10 +649,10 @@ export default function SiteSettings() {
 
       {/* Modal Logo Mitra */}
       {logoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/50 backdrop-blur-sm p-4">
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-xl w-full max-w-md space-y-4 p-6">
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl border border-bone-200 shadow-xl w-full max-w-md space-y-4 p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-on-surface">{logoEditing ? 'Edit Logo' : 'Tambah Logo'}</h2>
+              <h2 className="font-display text-xl font-bold text-on-surface">{logoEditing ? 'Edit Logo' : 'Tambah Logo'}</h2>
               <button onClick={() => setLogoModal(false)} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
                 <X className="w-4 h-4" />
               </button>
@@ -659,7 +665,7 @@ export default function SiteSettings() {
                   value={logoForm.nama}
                   onChange={e => setLogoForm(f => ({ ...f, nama: e.target.value }))}
                   placeholder="Contoh: Kemendikdasmen"
-                  className="flex w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="flex w-full rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -667,7 +673,7 @@ export default function SiteSettings() {
                 <Label>Gambar Logo <span className="text-error">*</span></Label>
                 {logoForm.imageUrl ? (
                   <div className="flex items-center gap-3">
-                    <div className="h-14 w-24 border border-outline-variant rounded-lg overflow-hidden flex items-center justify-center bg-surface-container">
+                    <div className="h-14 w-24 border border-bone-200 rounded-lg overflow-hidden flex items-center justify-center bg-surface-container">
                       <img src={logoForm.imageUrl} alt="preview" className="h-12 w-full object-contain" />
                     </div>
                     <div className="flex gap-2">
@@ -693,7 +699,7 @@ export default function SiteSettings() {
                   value={logoForm.linkUrl}
                   onChange={e => setLogoForm(f => ({ ...f, linkUrl: e.target.value }))}
                   placeholder="https://..."
-                  className="flex w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="flex w-full rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -704,7 +710,7 @@ export default function SiteSettings() {
                   value={logoForm.urutan}
                   onChange={e => setLogoForm(f => ({ ...f, urutan: Number(e.target.value) }))}
                   min={0}
-                  className="w-24 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="w-24 rounded-lg border border-bone-200 bg-white px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 <p className="text-xs text-on-surface-variant">Angka kecil tampil lebih dulu.</p>
               </div>
@@ -720,8 +726,27 @@ export default function SiteSettings() {
         </div>
       )}
 
+      {/* Modal Hapus Logo */}
+      {logoHapus && (
+        <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4">
+          <div ref={hapusLogoRef} role="dialog" aria-modal="true" aria-labelledby="hapus-logo-title" className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <Trash2 className="h-6 w-6 text-red-700" />
+            </div>
+            <h2 id="hapus-logo-title" className="font-display text-xl font-bold text-on-surface">Hapus logo ini?</h2>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              Logo <strong className="text-on-surface">{logoHapus.nama}</strong> tidak akan tampil lagi di halaman depan.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setLogoHapus(null)} disabled={logoDeleting}>Batal</Button>
+              <Button type="button" variant="destructive" className="flex-1" onClick={deleteLogo} disabled={logoDeleting}>{logoDeleting ? 'Menghapus...' : 'Ya, Hapus'}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Sticky save bar */}
-      <div className="fixed bottom-0 left-0 right-0 lg:left-64 bg-surface-container-lowest border-t border-outline-variant px-4 py-3 shadow-lg z-30">
+      <div className="fixed bottom-0 left-0 right-0 lg:left-72 bg-white border-t border-bone-200 px-4 py-3 shadow-lg z-30">
         <div className="max-w-7xl mx-auto flex justify-end">
           <Button onClick={handleSave} disabled={isSaving}>
             {isSaving ? <><Spinner />Menyimpan...</> : <><Save className="w-4 h-4 mr-1.5" /> Simpan Semua Perubahan</>}

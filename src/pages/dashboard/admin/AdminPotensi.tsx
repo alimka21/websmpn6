@@ -5,6 +5,7 @@ import {
   TrendingUp, TrendingDown, X, Check, Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ErrorState } from '../../../components/ui/ErrorState';
 import api from '../../../lib/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { 
 
 function ConfirmModal({ onConfirm, onCancel, message }: { onConfirm: () => void; onCancel: () => void; message: string }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+    <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm px-4">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 bg-error/10 rounded-xl flex items-center justify-center shrink-0">
@@ -53,7 +54,7 @@ function ConfirmModal({ onConfirm, onCancel, message }: { onConfirm: () => void;
           </div>
         </div>
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 px-4 py-2.5 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
+          <button onClick={onCancel} className="flex-1 px-4 py-2.5 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
           <button onClick={onConfirm} className="flex-1 px-4 py-2.5 bg-error text-white rounded-xl text-sm font-semibold hover:bg-error/90 transition-colors">Hapus</button>
         </div>
       </div>
@@ -79,10 +80,12 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
   const [formErr, setFormErr]   = useState<Record<string, string>>({});
   const [showForm, setShowForm] = useState(false);
 
+  const [gagal, setGagal] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
+    setGagal(false);
     try { const r: any = await api.get(endpoint); setList(Array.isArray(r) ? r : []); }
-    catch { toast.error('Gagal memuat data'); }
+    catch { setGagal(true); toast.error('Gagal memuat data'); }
     finally { setLoading(false); }
   }, [endpoint]);
 
@@ -141,7 +144,7 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
       </div>
 
       {showForm && (
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5 space-y-4">
+        <div className="bg-white border border-bone-200 rounded-3xl p-5 space-y-4">
           <h4 className="font-semibold text-on-surface text-sm">{editId ? `Edit ${labelTipe}` : `Tambah ${labelTipe} Baru`}</h4>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -149,7 +152,7 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
               <input
                 type="text" value={formNama} onChange={e => setFormNama(e.target.value)}
                 placeholder={`Contoh: ${tipe === 'kebaikan' ? 'Juara Olimpiade' : 'Terlambat Masuk'}`}
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${formErr.nama ? 'border-error' : 'border-outline-variant'}`}
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${formErr.nama ? 'border-error' : 'border-bone-200'}`}
               />
               {formErr.nama && <p className="text-xs text-error">{formErr.nama}</p>}
             </div>
@@ -158,13 +161,13 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
               <input
                 type="number" min="1" value={formPoin} onChange={e => setFormPoin(e.target.value)}
                 placeholder="Contoh: 10"
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${formErr.poin ? 'border-error' : 'border-outline-variant'}`}
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${formErr.poin ? 'border-error' : 'border-bone-200'}`}
               />
               {formErr.poin && <p className="text-xs text-error">{formErr.poin}</p>}
             </div>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
+            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
             <button onClick={handleSave} disabled={saving} className="px-5 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Simpan
             </button>
@@ -172,18 +175,20 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
         </div>
       )}
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-3 text-on-surface-variant text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Memuat...
           </div>
+        ) : gagal ? (
+          <ErrorState message="Data gagal dimuat." onRetry={load} />
         ) : list.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2 text-on-surface-variant">
             <Icon className="w-8 h-8 opacity-30" />
             <p className="text-sm">Belum ada data {labelTipe.toLowerCase()}</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-container">
                 {['No', 'Nama', 'Poin', 'Laporan', 'Status', ''].map(h => (
@@ -191,9 +196,9 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/30">
+            <tbody className="divide-y divide-bone-200">
               {list.map((item, i) => (
-                <tr key={item.id} className={`hover:bg-surface-container/40 transition-colors ${!item.isActive ? 'opacity-50' : ''}`}>
+                <tr key={item.id} className={`hover:bg-navy-50 transition-colors ${!item.isActive ? 'opacity-50' : ''}`}>
                   <td className="px-4 py-3 text-on-surface-variant">{i + 1}</td>
                   <td className="px-4 py-3 font-semibold text-on-surface">{item.nama}</td>
                   <td className="px-4 py-3 text-center">
@@ -219,7 +224,7 @@ function TabJenis({ tipe }: { tipe: 'kebaikan' | 'pelanggaran' }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 
@@ -325,9 +330,9 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
   ).slice(0, 50);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4 py-8 overflow-y-auto">
+    <div className="fixed inset-0 z-50 m-0! flex items-center justify-center bg-navy-950/60 backdrop-blur-sm px-4 py-8 overflow-y-auto">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
-        <div className="px-6 py-5 border-b border-outline-variant flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-bone-200 flex items-center justify-between">
           <h3 className="font-bold text-on-surface">{mode === 'add' ? 'Tambah Laporan Potensi' : 'Edit Laporan Potensi'}</h3>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant transition-colors"><X className="w-4 h-4" /></button>
         </div>
@@ -340,16 +345,16 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
               <input
                 type="text" placeholder="Ketik nama atau NIS siswa..." value={siswaQ}
                 onChange={e => { setSiswaQ(e.target.value); setField('siswaId', ''); }}
-                className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface"
+                className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface"
               />
               {(siswaQ || form.siswaId) && (
-                <div className="max-h-40 overflow-y-auto border border-outline-variant rounded-xl divide-y divide-outline-variant/30 bg-surface">
+                <div className="max-h-40 overflow-y-auto border border-bone-200 rounded-xl divide-y divide-bone-200 bg-surface">
                   {filteredSiswa.length === 0 ? (
                     <p className="px-3 py-2 text-xs text-on-surface-variant">Tidak ditemukan</p>
                   ) : filteredSiswa.map(s => (
                     <button key={s.id} type="button"
                       onClick={() => { setField('siswaId', s.id); setSiswaQ(`${s.nama} (${s.nis})`); }}
-                      className={`w-full text-left px-3 py-2 text-sm hover:bg-surface-container transition-colors flex items-center gap-2 ${form.siswaId === s.id ? 'bg-primary/5 font-semibold' : ''}`}
+                      className={`w-full text-left px-3 py-2 text-sm hover:bg-surface-container transition-colors flex items-center gap-2 ${form.siswaId === s.id ? 'bg-navy-50 font-semibold' : ''}`}
                     >
                       <span className="flex-1">{s.nama}</span>
                       <span className="text-xs text-on-surface-variant">{s.nis} · {s.kelas}</span>
@@ -371,7 +376,7 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-on-surface-variant">Tanggal</label>
               <input type="date" value={form.tanggal} onChange={e => setField('tanggal', e.target.value)}
-                className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-on-surface-variant">Tipe</label>
@@ -381,7 +386,7 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
                     onClick={() => setField('tipe', t)}
                     className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-colors ${form.tipe === t
                       ? t === 'KEBAIKAN' ? 'bg-green-600 text-white border-green-600' : 'bg-red-600 text-white border-red-600'
-                      : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'}`}
+                      : 'border-bone-200 text-on-surface-variant hover:bg-surface-container'}`}
                   >
                     {t === 'KEBAIKAN' ? '★ Kebaikan' : '⚠ Pelanggaran'}
                   </button>
@@ -395,7 +400,7 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-on-surface-variant">Jenis (opsional)</label>
               <select value={form.jenisId} onChange={e => setField('jenisId', e.target.value)}
-                className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface">
+                className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface">
                 <option value="">— Pilih Jenis —</option>
                 {jenisList.filter(j => j.isActive).map(j => (
                   <option key={j.id} value={j.id}>{j.nama} ({j.poin} poin)</option>
@@ -406,7 +411,7 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
               <label className="text-xs font-semibold text-on-surface-variant">Poin <span className="text-error">*</span></label>
               <input type="number" min="1" value={form.poin} onChange={e => setField('poin', e.target.value)}
                 placeholder="Contoh: 10"
-                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${errs.poin ? 'border-error' : 'border-outline-variant'}`} />
+                className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${errs.poin ? 'border-error' : 'border-bone-200'}`} />
               {errs.poin && <p className="text-xs text-error">{errs.poin}</p>}
             </div>
           </div>
@@ -416,7 +421,7 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
             <label className="text-xs font-semibold text-on-surface-variant">Keterangan</label>
             <textarea value={form.keterangan} onChange={e => setField('keterangan', e.target.value)}
               placeholder="Deskripsi singkat..." rows={2}
-              className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface resize-none" />
+              className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface resize-none" />
           </div>
 
           {/* Nama Pelapor */}
@@ -424,13 +429,13 @@ function FormModalLaporan({ mode, initial, editRow, jenisKebaikan, jenisPelangga
             <label className="text-xs font-semibold text-on-surface-variant">Nama Pelapor <span className="text-error">*</span></label>
             <input type="text" value={form.namaPelapor} onChange={e => setField('namaPelapor', e.target.value)}
               placeholder="Contoh: Admin / Bu Siti"
-              className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${errs.namaPelapor ? 'border-error' : 'border-outline-variant'}`} />
+              className={`w-full px-3 py-2 border rounded-xl text-sm focus:border-primary outline-none bg-surface ${errs.namaPelapor ? 'border-error' : 'border-bone-200'}`} />
             {errs.namaPelapor && <p className="text-xs text-error">{errs.namaPelapor}</p>}
           </div>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 px-4 py-2.5 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
+              className="flex-1 px-4 py-2.5 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Batal</button>
             <button type="submit" disabled={saving}
               className="flex-1 px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Simpan
@@ -465,8 +470,10 @@ function TabRekap() {
   const [modal, setModal]     = useState<'add' | 'edit' | null>(null);
   const [editRow, setEditRow] = useState<LaporanRow | null>(null);
 
+  const [gagal, setGagal] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
+    setGagal(false);
     try {
       const p = new URLSearchParams({ page: String(page), limit: '20' });
       if (search)  p.set('search', search);
@@ -476,7 +483,7 @@ function TabRekap() {
       const r: any = await api.get(`/api/admin/potensi/rekap?${p.toString()}`);
       setLaporanList(r.data || []);
       setPagination({ total: r.total ?? 0, page: r.page ?? 1, limit: 20, totalPages: r.totalPages ?? 1 });
-    } catch { toast.error('Gagal memuat rekap'); }
+    } catch { setGagal(true); toast.error('Gagal memuat rekap'); }
     finally { setLoading(false); }
   }, [search, tipeFil, dari, sampai, page]);
 
@@ -538,36 +545,38 @@ function TabRekap() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
           <input type="text" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Cari nama / NIS..."
-            className="w-full pl-9 pr-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+            className="w-full pl-9 pr-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
         </div>
         <select value={tipeFil} onChange={e => { setTipeFil(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface min-w-[140px]">
+          className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface min-w-[140px]">
           <option value="">Semua Tipe</option>
           <option value="KEBAIKAN">Kebaikan</option>
           <option value="PELANGGARAN">Pelanggaran</option>
         </select>
         <input type="date" value={dari} onChange={e => { setDari(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+          className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
         <input type="date" value={sampai} onChange={e => { setSampai(e.target.value); setPage(1); }}
-          className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+          className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
         <button onClick={() => { setSearch(''); setTipeFil(''); setDari(''); setSampai(''); setPage(1); }}
-          className="px-3 py-2 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">
+          className="px-3 py-2 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">
           Reset
         </button>
-        <button onClick={load} className="p-2 border border-outline-variant rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant">
+        <button onClick={load} className="p-2 border border-bone-200 rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {/* Tabel */}
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
-        <div className="px-5 py-3 border-b border-outline-variant/30 flex items-center justify-between">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
+        <div className="px-5 py-3 border-b border-bone-200 flex items-center justify-between">
           <span className="text-xs text-on-surface-variant">Total: <strong className="text-on-surface">{pagination.total}</strong> laporan</span>
         </div>
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-3 text-on-surface-variant text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Memuat...
           </div>
+        ) : gagal ? (
+          <ErrorState message="Data gagal dimuat." onRetry={load} />
         ) : laporanList.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2 text-on-surface-variant">
             <FileText className="w-8 h-8 opacity-30" />
@@ -583,9 +592,9 @@ function TabRekap() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30">
+              <tbody className="divide-y divide-bone-200">
                 {laporanList.map((row, i) => (
-                  <tr key={row.id} className="hover:bg-surface-container/40 transition-colors">
+                  <tr key={row.id} className="hover:bg-navy-50 transition-colors">
                     <td className="px-4 py-3 text-on-surface-variant">{(page - 1) * 20 + i + 1}</td>
                     <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">{formatDate(row.tanggal)}</td>
                     <td className="px-4 py-3">
@@ -622,15 +631,15 @@ function TabRekap() {
         )}
 
         {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-outline-variant/30">
+          <div className="flex items-center justify-between px-5 py-3 border-t border-bone-200">
             <p className="text-xs text-on-surface-variant">Hal. {pagination.page} dari {pagination.totalPages}</p>
             <div className="flex gap-2">
               <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                className="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container disabled:opacity-40 transition-colors">
+                className="p-1.5 rounded-lg border border-bone-200 text-on-surface-variant hover:bg-surface-container disabled:opacity-40 transition-colors">
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))} disabled={page >= pagination.totalPages}
-                className="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container disabled:opacity-40 transition-colors">
+                className="p-1.5 rounded-lg border border-bone-200 text-on-surface-variant hover:bg-surface-container disabled:opacity-40 transition-colors">
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -674,15 +683,17 @@ function TabExport() {
   const [dari, setDari]           = useState('');
   const [sampai, setSampai]       = useState('');
 
+  const [gagal, setGagal] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
+    setGagal(false);
     try {
       const p = new URLSearchParams();
       if (dari)   p.set('dari', dari);
       if (sampai) p.set('sampai', sampai);
       const r: any = await api.get(`/api/dashboard/potensi?${p.toString()}`);
       setRekap(Array.isArray(r) ? r : []);
-    } catch { toast.error('Gagal memuat data rekap'); }
+    } catch { setGagal(true); toast.error('Gagal memuat data rekap'); }
     finally { setLoading(false); }
   }, [dari, sampai]);
 
@@ -722,21 +733,21 @@ function TabExport() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 space-y-4">
+      <div className="bg-white rounded-3xl border border-bone-200 p-4 space-y-4">
         <div className="flex flex-wrap gap-3">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant">Dari Tanggal</label>
             <input type="date" value={dari} onChange={e => setDari(e.target.value)}
-              className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+              className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
           </div>
           <div className="space-y-1">
             <label className="text-xs font-semibold text-on-surface-variant">Sampai Tanggal</label>
             <input type="date" value={sampai} onChange={e => setSampai(e.target.value)}
-              className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+              className="px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
           </div>
           <div className="flex items-end">
             <button onClick={() => { setDari(''); setSampai(''); }}
-              className="px-3 py-2 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Reset Filter</button>
+              className="px-3 py-2 border border-bone-200 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors">Reset Filter</button>
           </div>
         </div>
         <div className="flex flex-wrap gap-3 items-center">
@@ -744,7 +755,7 @@ function TabExport() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Cari nama / NIS..."
-              className="w-full pl-9 pr-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+              className="w-full pl-9 pr-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface" />
           </div>
           <button onClick={exportExcel} disabled={!!exporting || loading}
             className="flex items-center gap-2 px-5 py-2 bg-green-600 text-white rounded-xl text-sm font-semibold hover:bg-green-700 disabled:opacity-50 transition-colors">
@@ -754,14 +765,16 @@ function TabExport() {
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
-        <div className="px-5 py-3 border-b border-outline-variant/30">
+      <div className="bg-white rounded-3xl border border-bone-200 overflow-hidden">
+        <div className="px-5 py-3 border-b border-bone-200">
           <p className="text-xs text-on-surface-variant">Klik <strong>Export DOCX</strong> untuk unduh laporan per siswa</p>
         </div>
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-3 text-on-surface-variant text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Memuat...
           </div>
+        ) : gagal ? (
+          <ErrorState message="Data gagal dimuat." onRetry={load} />
         ) : displayed.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2 text-on-surface-variant">
             <FileText className="w-8 h-8 opacity-30" />
@@ -777,9 +790,9 @@ function TabExport() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30">
+              <tbody className="divide-y divide-bone-200">
                 {displayed.map((row, i) => (
-                  <tr key={row.siswaId} className="hover:bg-surface-container/40 transition-colors">
+                  <tr key={row.siswaId} className="hover:bg-navy-50 transition-colors">
                     <td className="px-4 py-3 text-on-surface-variant">{i + 1}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-on-surface">{row.nama}</p>
@@ -837,20 +850,20 @@ export default function AdminPotensi() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+        <div className="w-10 h-10 shrink-0 bg-navy-50 rounded-xl flex items-center justify-center">
           <ShieldCheck className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-on-surface">Manajemen Potensi Siswa</h2>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface">Manajemen Potensi Siswa</h1>
           <p className="text-sm text-on-surface-variant">Kelola kebaikan, pelanggaran, dan rekap potensi siswa</p>
         </div>
       </div>
 
-      <div className="flex gap-1 bg-surface-container-low p-1 rounded-xl w-fit overflow-x-auto">
+      <div className="flex p-1 border border-bone-200 bg-white rounded-3xl w-fit max-w-full overflow-x-auto">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
-              tab === key ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+              tab === key ? 'bg-primary text-white' : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >
             <Icon className="w-4 h-4" /> {label}
