@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
 import {
   AlertCircle, Clock, ChevronLeft, ChevronRight, Flag, X, CheckSquare,
-  Maximize, List, ShieldAlert, Check, CloudOff, Loader2, WifiOff, HelpCircle,
+  Maximize, List, ShieldAlert, Check, CloudOff, Loader2, WifiOff, PenLine,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAntiCheat } from '../../hooks/useAntiCheat';
@@ -33,7 +33,7 @@ function SaveIndicator({
   isOnline: boolean;
 }) {
   if (!isOnline) return (
-    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-error text-xs font-medium" role="status" aria-live="polite">
+    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-xs font-medium" role="status" aria-live="polite">
       <WifiOff className="w-3.5 h-3.5" /><span>Offline</span>
     </div>
   );
@@ -48,7 +48,7 @@ function SaveIndicator({
     </div>
   );
   if (status === 'error') return (
-    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-error text-xs font-medium" role="status" aria-live="polite">
+    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-xs font-medium" role="status" aria-live="polite">
       <CloudOff className="w-3.5 h-3.5" /><span>Belum tersimpan</span>
     </div>
   );
@@ -433,11 +433,11 @@ export default function TakeExam() {
   if (soalList.length === 0) {
     return (
       <div className="min-h-screen bg-surface-container-low flex items-center justify-center p-4">
-        <div className="bg-white max-w-md w-full rounded-2xl border border-outline-variant shadow-sm p-8 text-center space-y-4">
-          <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto">
+        <div className="bg-white max-w-md w-full rounded-3xl border border-bone-200 shadow-sm p-8 text-center space-y-4">
+          <div className="w-16 h-16 bg-amber-50 text-amber-700 rounded-2xl flex items-center justify-center mx-auto">
             <AlertCircle className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-on-surface">Ujian Belum Siap</h2>
+          <h2 className="font-display text-xl font-bold text-on-surface">Ujian Belum Siap</h2>
           <p className="text-on-surface-variant">
             Ujian <strong className="text-on-surface">{sessionData.ujian.judul}</strong> belum memiliki soal. Hubungi guru pengampu.
           </p>
@@ -470,7 +470,7 @@ export default function TakeExam() {
           {isFullscreenSupported ? (
             <>
               <div>
-                <h2 id="fullscreen-gate-title" className="text-2xl font-bold">Masuk Mode Layar Penuh</h2>
+                <h2 id="fullscreen-gate-title" className="font-display text-2xl font-extrabold tracking-tight">Masuk Mode Layar Penuh</h2>
                 <p className="text-on-primary/80 mt-3 leading-relaxed">Ujian ini mewajibkan mode layar penuh. Anda tidak diizinkan berpindah tab atau mengecilkan layar selama ujian berlangsung.</p>
               </div>
               <div className="bg-on-primary/10 p-4 rounded-xl text-sm text-left">
@@ -484,7 +484,7 @@ export default function TakeExam() {
           ) : (
             <>
               <div>
-                <h2 id="fullscreen-gate-title" className="text-2xl font-bold">Siap Memulai Ujian</h2>
+                <h2 id="fullscreen-gate-title" className="font-display text-2xl font-extrabold tracking-tight">Siap Memulai Ujian</h2>
                 <p className="text-on-primary/80 mt-3 leading-relaxed">Perangkat Anda tidak mendukung mode layar penuh. Ujian tetap bisa dikerjakan. Pastikan tidak berpindah aplikasi selama ujian berlangsung.</p>
               </div>
               <div className="bg-on-primary/10 p-4 rounded-xl text-sm text-left">
@@ -508,7 +508,7 @@ export default function TakeExam() {
           )}
           <button
             onClick={requestFullscreen}
-            className="w-full h-12 bg-on-primary text-primary rounded-full font-bold uppercase tracking-wider text-sm hover:bg-on-primary/90 active:translate-y-px transition-all shadow-md"
+            className="w-full h-12 bg-on-primary text-primary rounded-full font-bold text-sm hover:bg-bone-100 active:translate-y-px transition-all shadow-md"
           >
             {isFullscreenSupported ? 'Masuk Layar Penuh & Lanjutkan Ujian' : 'Mulai Ujian'}
           </button>
@@ -524,17 +524,17 @@ export default function TakeExam() {
     const hasAnswer = isUraian ? !!textAnswers[soal.id]?.trim() : (answers[soal.id] && answers[soal.id].length > 0);
     const isFlagged = flagged[soal.id];
 
-    let cls = 'bg-white border border-gray-200 text-gray-400 hover:border-primary/40 hover:text-primary';
+    let cls = 'bg-white border border-bone-300 text-on-surface-variant hover:border-primary/40 hover:text-primary';
     if (isActive) cls = 'bg-primary text-white shadow-md shadow-primary/25';
-    else if (hasAnswer && isFlagged) cls = 'bg-amber-500 text-white';
-    else if (hasAnswer) cls = 'bg-green-800 text-white';
-    else if (isFlagged) cls = 'bg-amber-500 text-white';
+    else if (hasAnswer && isFlagged) cls = 'bg-amber-400 text-navy-950';
+    else if (hasAnswer) cls = 'bg-green-700 text-white';
+    else if (isFlagged) cls = 'bg-amber-400 text-navy-950';
 
     return (
       <button
         key={soal.id}
         onClick={() => { setCurrentIndex(idx); onClick?.(); }}
-        className={`relative h-11 w-full rounded-xl font-bold text-sm transition-all focus:outline-none ${cls}`}
+        className={`relative h-11 w-full rounded-xl font-bold text-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${cls}`}
         aria-label={`Soal ${idx + 1}${hasAnswer ? ' (sudah dijawab)' : ''}${isFlagged ? ' (ditandai)' : ''}`}
         aria-current={isActive ? 'true' : undefined}
       >
@@ -549,16 +549,16 @@ export default function TakeExam() {
     <div className="h-[100dvh] bg-surface-container-low flex flex-col select-none overflow-hidden">
 
       {/* HEADER */}
-      <header className="h-16 bg-white border-b border-outline-variant/40 flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 shadow-[0px_2px_8px_rgba(0,0,0,0.06)]">
+      <header className="h-16 bg-white border-b border-bone-200 flex items-center justify-between gap-3 px-4 sm:px-6 shrink-0 z-30">
         {/* Left: Logo + Title */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 bg-on-surface rounded-xl flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0">
             <span className="text-white text-base font-bold">
               {(sessionData.ujian.judul || 'U').charAt(0).toUpperCase()}
             </span>
           </div>
           <div className="min-w-0">
-            <h1 className="font-bold text-primary text-base leading-tight truncate max-w-[160px] sm:max-w-xs md:max-w-sm lg:max-w-md">
+            <h1 className="font-display font-bold text-primary text-base leading-tight truncate sm:max-w-xs md:max-w-sm lg:max-w-md">
               {sessionData.ujian.judul}
             </h1>
             <p className="text-xs text-on-surface-variant truncate">
@@ -567,41 +567,34 @@ export default function TakeExam() {
           </div>
         </div>
 
-        {/* Right: Save indicator + Help + Submit */}
+        {/* Right: Save indicator + Submit */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <div className="hidden sm:block">
             <SaveIndicator status={saveStatus} isOnline={isOnline} />
           </div>
           <button
-            className="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors"
-            title="Panduan ujian"
-            aria-label="Panduan"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-          <button
             onClick={() => setShowSubmitConfirm(true)}
             className="h-9 px-4 sm:px-5 bg-primary text-on-primary rounded-full font-bold text-sm hover:bg-primary-container transition-colors shadow-sm"
           >
-            <span className="hidden sm:inline">Submit Exam</span>
-            <span className="sm:hidden">Submit</span>
+            <span className="hidden sm:inline">Kumpulkan Ujian</span>
+            <span className="sm:hidden">Kumpulkan</span>
           </button>
         </div>
       </header>
 
       {/* Anti-cheat warning bar */}
       {isWarningVisible && latestViolation && (
-        <div className="bg-error-container/80 border-b border-error/20 px-4 sm:px-6 py-3 shrink-0 z-20">
+        <div className="bg-red-50 border-b border-red-200 px-4 sm:px-6 py-3 shrink-0 z-20">
           <div className="max-w-5xl mx-auto flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-error mt-0.5 shrink-0" />
+            <ShieldAlert className="w-5 h-5 text-red-700 mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-error text-sm">
+              <p className="font-bold text-red-700 text-sm">
                 {hanyaDicatat(latestViolation.type) ? 'Peringatan' : `Pelanggaran ${violationCount} / ${maxViolations}`}
               </p>
               <p className="text-sm text-on-surface mt-0.5">{latestViolation.message}</p>
               <p className="text-xs text-on-surface-variant mt-1">Semua kejadian tercatat dan dilihat guru serta admin. Pelanggaran ke-{maxViolations} menghentikan ujian.</p>
             </div>
-            <button onClick={dismissWarning} className="p-1 rounded hover:bg-error/10 text-error shrink-0" aria-label="Tutup peringatan">
+            <button onClick={dismissWarning} className="p-1 rounded hover:bg-red-100 text-red-700 shrink-0" aria-label="Tutup peringatan">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -643,21 +636,21 @@ export default function TakeExam() {
             {/* Pills row: Question counter + mobile nav trigger + Timer */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center bg-primary-fixed text-primary text-sm font-semibold px-4 py-2 rounded-full">
+                <span className="inline-flex items-center bg-navy-50 text-primary text-sm font-semibold px-4 py-2 rounded-full">
                   Soal {currentIndex + 1} dari {soalList.length}
                 </span>
                 <button
                   onClick={() => setShowMobileNav(true)}
-                  className="lg:hidden inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant text-sm font-medium px-3 py-2 rounded-full hover:bg-surface-container-high transition-colors"
+                  className="lg:hidden inline-flex items-center gap-1.5 border border-bone-200 bg-white text-on-surface-variant text-sm font-medium px-3 py-2 rounded-full hover:bg-navy-50 transition-colors"
                   aria-label="Buka navigator soal"
                 >
                   <List className="w-4 h-4" />
                 </button>
               </div>
               <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full font-mono font-bold text-sm transition-colors ${
-                isCritical ? 'bg-error-container text-error animate-pulse' :
-                isWarning  ? 'bg-amber-100 text-amber-700' :
-                             'bg-primary-fixed text-primary'
+                isCritical ? 'bg-red-50 text-red-700 animate-pulse' :
+                isWarning  ? 'bg-amber-50 text-amber-700' :
+                             'bg-navy-50 text-primary'
               }`}>
                 <Clock className="w-4 h-4" />
                 <span>{formattedTime}</span>
@@ -674,13 +667,13 @@ export default function TakeExam() {
               <img
                 src={currentSoal.imageUrl}
                 alt="Lampiran soal"
-                className="rounded-xl max-w-full max-h-[400px] border border-outline-variant object-contain"
+                className="rounded-xl max-w-full max-h-[400px] border border-bone-200 object-contain"
               />
             )}
 
             {/* PG Kompleks hint */}
             {currentSoal?.tipe === 'PG_KOMPLEKS' && (
-              <div className="flex items-center gap-2 text-sm font-medium text-primary bg-primary-fixed/70 border border-primary/20 rounded-xl p-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-primary bg-navy-50 border border-navy-100 rounded-xl p-3">
                 <CheckSquare className="w-4 h-4 shrink-0" />
                 Pilih semua jawaban yang benar (bisa lebih dari satu)
               </div>
@@ -689,12 +682,12 @@ export default function TakeExam() {
             {/* Uraian / Esai */}
             {(currentSoal?.tipe === 'URAIAN_SINGKAT' || currentSoal?.tipe === 'ESAI') ? (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                  <span>{currentSoal.tipe === 'URAIAN_SINGKAT' ? '✏️ Uraian Singkat' : '📝 Esai'}</span>
-                  <span className="text-amber-600 font-normal">— Ketik jawaban Anda di bawah ini</span>
+                <div className="flex items-center gap-2 text-sm font-medium text-primary bg-navy-50 border border-navy-100 rounded-xl p-3">
+                  <PenLine className="w-4 h-4 shrink-0" />
+                  <span><strong>{currentSoal.tipe === 'URAIAN_SINGKAT' ? 'Uraian singkat.' : 'Esai.'}</strong> Ketik jawaban Anda di bawah ini.</span>
                 </div>
                 <textarea
-                  className={`w-full p-4 rounded-xl border border-outline-variant bg-white text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 resize-y shadow-sm ${
+                  className={`w-full p-4 rounded-xl border border-bone-300 bg-white text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 resize-y shadow-sm ${
                     currentSoal.tipe === 'ESAI' ? 'min-h-[240px]' : 'min-h-[100px]'
                   }`}
                   placeholder={currentSoal.tipe === 'ESAI'
@@ -728,16 +721,16 @@ export default function TakeExam() {
                       key={opsi.id}
                       onClick={(e) => handleAnswerSelect(opsi.id, e.isTrusted)}
                       aria-pressed={isSelected}
-                      className={`relative w-full flex items-center gap-4 p-4 rounded-xl border text-left transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-[0px_1px_4px_rgba(0,0,0,0.06)] ${
+                      className={`relative w-full flex items-center gap-4 p-4 rounded-xl border text-left transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm ${
                         isSelected
-                          ? 'border-primary bg-primary/5'
-                          : 'border-outline-variant bg-white hover:border-primary/40 hover:bg-surface-container-low'
+                          ? 'border-primary bg-navy-50'
+                          : 'border-bone-200 bg-white hover:border-primary/40 hover:bg-navy-50'
                       }`}
                     >
                       <div className={`w-10 h-10 flex items-center justify-center font-bold shrink-0 transition-colors rounded-xl border text-sm ${
                         isSelected
                           ? 'bg-primary text-white border-primary'
-                          : 'bg-surface-container text-on-surface-variant border-outline-variant'
+                          : 'bg-bone-100 text-on-surface-variant border-bone-200'
                       }`}>
                         {isMulti && isSelected ? <Check className="w-5 h-5" /> : letter}
                       </div>
@@ -745,7 +738,7 @@ export default function TakeExam() {
                         {opsi.teks}
                       </span>
                       {opsi.imageUrl && (
-                        <img src={opsi.imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-outline-variant" />
+                        <img src={opsi.imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-bone-200" />
                       )}
                       {isSelected && (
                         <div className="absolute inset-0 border-2 border-primary rounded-xl pointer-events-none" />
@@ -765,7 +758,7 @@ export default function TakeExam() {
                 className="gap-2 rounded-xl px-5 h-11"
               >
                 <ChevronLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Previous Question</span>
+                <span className="hidden sm:inline">Soal Sebelumnya</span>
                 <span className="sm:hidden">Sebelumnya</span>
               </Button>
 
@@ -775,15 +768,15 @@ export default function TakeExam() {
                   className="gap-2 rounded-xl px-5 h-11 bg-primary hover:bg-primary-container"
                 >
                   <CheckSquare className="w-4 h-4" />
-                  <span className="hidden sm:inline">Submit Exam</span>
-                  <span className="sm:hidden">Submit</span>
+                  <span className="hidden sm:inline">Kumpulkan Ujian</span>
+                  <span className="sm:hidden">Kumpulkan</span>
                 </Button>
               ) : (
                 <Button
                   onClick={() => setCurrentIndex(prev => Math.min(soalList.length - 1, prev + 1))}
                   className="gap-2 rounded-xl px-5 h-11 bg-primary hover:bg-primary-container"
                 >
-                  <span className="hidden sm:inline">Next Question</span>
+                  <span className="hidden sm:inline">Soal Selanjutnya</span>
                   <span className="sm:hidden">Selanjutnya</span>
                   <ChevronRight className="w-4 h-4" />
                 </Button>
@@ -793,15 +786,15 @@ export default function TakeExam() {
         </main>
 
         {/* SIDEBAR — Navigator (desktop only) */}
-        <aside className="hidden lg:flex lg:flex-col w-72 bg-white border-l border-outline-variant/40 shrink-0 overflow-hidden shadow-[-2px_0px_8px_rgba(0,0,0,0.04)]">
+        <aside className="hidden lg:flex lg:flex-col w-72 bg-white border-l border-bone-200 shrink-0 overflow-hidden">
           {/* Sidebar header */}
-          <div className="p-5 border-b border-outline-variant/40 shrink-0">
-            <h2 className="font-bold text-lg text-primary">Question Navigator</h2>
+          <div className="p-5 border-b border-bone-200 shrink-0">
+            <h2 className="font-display font-bold text-lg text-primary">Navigator Soal</h2>
             <div className="flex items-center justify-between mt-1">
-              <span className="text-xs text-on-surface-variant">{soalList.length} Questions Total</span>
-              <span className="text-xs font-bold text-primary">Progress: {Math.round(progressPercent)}%</span>
+              <span className="text-xs text-on-surface-variant">{answeredCount} dari {soalList.length} dijawab</span>
+              <span className="text-xs font-bold text-primary">{Math.round(progressPercent)}%</span>
             </div>
-            <div className="h-1.5 bg-surface-container-high rounded-full mt-2.5 overflow-hidden">
+            <div className="h-1.5 bg-bone-200 rounded-full mt-2.5 overflow-hidden">
               <div
                 className="h-full bg-primary rounded-full transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
@@ -817,18 +810,18 @@ export default function TakeExam() {
           </div>
 
           {/* Sidebar footer: legend + flag button */}
-          <div className="p-4 border-t border-outline-variant/40 shrink-0 space-y-4">
+          <div className="p-4 border-t border-bone-200 shrink-0 space-y-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-3.5 h-3.5 rounded-full bg-green-800 shrink-0" />
+                <div className="w-3.5 h-3.5 rounded-full bg-green-700 shrink-0" />
                 <span className="text-sm text-on-surface">Sudah Dijawab</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-3.5 h-3.5 rounded-full bg-amber-500 shrink-0" />
+                <div className="w-3.5 h-3.5 rounded-full bg-amber-400 shrink-0" />
                 <span className="text-sm text-on-surface">Ragu-ragu</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <div className="w-3.5 h-3.5 rounded-full bg-white border border-gray-300 shrink-0" />
+                <div className="w-3.5 h-3.5 rounded-full bg-white border border-bone-300 shrink-0" />
                 <span className="text-sm text-on-surface">Belum Dijawab</span>
               </div>
               <div className="flex items-center gap-2.5">
@@ -841,12 +834,12 @@ export default function TakeExam() {
               onClick={toggleFlag}
               className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 font-semibold text-sm transition-all ${
                 flagged[currentSoal?.id]
-                  ? 'bg-amber-500 text-white border-amber-500'
-                  : 'border-amber-400 text-amber-600 hover:bg-amber-50'
+                  ? 'bg-amber-400 text-navy-950 border-amber-400'
+                  : 'border-amber-400 text-amber-700 hover:bg-amber-50'
               }`}
             >
-              <Flag className={`w-4 h-4 ${flagged[currentSoal?.id] ? 'fill-white' : ''}`} />
-              {flagged[currentSoal?.id] ? 'Ditandai' : 'Flag for Review'}
+              <Flag className={`w-4 h-4 ${flagged[currentSoal?.id] ? 'fill-current' : ''}`} />
+              {flagged[currentSoal?.id] ? 'Hapus Tanda Ragu-ragu' : 'Tandai Ragu-ragu'}
             </button>
           </div>
         </aside>
@@ -855,23 +848,23 @@ export default function TakeExam() {
       {/* MOBILE NAV DRAWER */}
       {showMobileNav && (
         <div className="fixed inset-0 z-[150] lg:hidden" onClick={() => setShowMobileNav(false)}>
-          <div className="absolute inset-0 bg-on-surface/40 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" />
           <div
             ref={mobileNavRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-nav-title"
-            className="absolute inset-x-0 bottom-0 max-h-[80vh] bg-white rounded-t-2xl border-t border-outline-variant flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
+            className="absolute inset-x-0 bottom-0 max-h-[80vh] bg-white rounded-t-3xl border-t border-bone-200 flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant shrink-0">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-bone-200 shrink-0">
               <div>
-                <h3 id="mobile-nav-title" className="font-bold text-base text-primary">Navigator Soal</h3>
+                <h3 id="mobile-nav-title" className="font-display font-bold text-base text-primary">Navigator Soal</h3>
                 <p className="text-sm text-on-surface-variant mt-0.5">
-                  {answeredCount} dari {soalList.length} dijawab &bull; {flaggedCount > 0 ? `${flaggedCount} ditandai` : ''}
+                  {answeredCount} dari {soalList.length} dijawab{flaggedCount > 0 ? ` • ${flaggedCount} ragu-ragu` : ''}
                 </p>
               </div>
-              <button onClick={() => setShowMobileNav(false)} className="p-2 rounded-xl hover:bg-surface-container text-on-surface-variant" aria-label="Tutup navigator">
+              <button onClick={() => setShowMobileNav(false)} className="p-2 rounded-xl hover:bg-navy-50 text-on-surface-variant" aria-label="Tutup navigator">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -879,7 +872,7 @@ export default function TakeExam() {
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-800 shrink-0" />
+                  <div className="w-3 h-3 rounded-full bg-green-700 shrink-0" />
                   <span className="text-xs text-on-surface-variant">Sudah Dijawab</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -887,11 +880,11 @@ export default function TakeExam() {
                   <span className="text-xs text-on-surface-variant">Saat Ini</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
+                  <div className="w-3 h-3 rounded-full bg-amber-400 shrink-0" />
                   <span className="text-xs text-on-surface-variant">Ragu-ragu</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-white border border-gray-300 shrink-0" />
+                  <div className="w-3 h-3 rounded-full bg-white border border-bone-300 shrink-0" />
                   <span className="text-xs text-on-surface-variant">Belum Dijawab</span>
                 </div>
               </div>
@@ -901,24 +894,23 @@ export default function TakeExam() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-outline-variant shrink-0 space-y-2">
+            <div className="p-4 border-t border-bone-200 shrink-0 space-y-2">
               <button
                 onClick={() => { toggleFlag(); }}
                 className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 font-semibold text-sm transition-all ${
                   flagged[currentSoal?.id]
-                    ? 'bg-amber-500 text-white border-amber-500'
-                    : 'border-amber-400 text-amber-600 hover:bg-amber-50'
+                    ? 'bg-amber-400 text-navy-950 border-amber-400'
+                    : 'border-amber-400 text-amber-700 hover:bg-amber-50'
                 }`}
               >
-                <Flag className={`w-4 h-4 ${flagged[currentSoal?.id] ? 'fill-white' : ''}`} />
-                {flagged[currentSoal?.id] ? 'Ditandai' : 'Flag for Review'}
+                <Flag className={`w-4 h-4 ${flagged[currentSoal?.id] ? 'fill-current' : ''}`} />
+                {flagged[currentSoal?.id] ? 'Hapus Tanda Ragu-ragu' : 'Tandai Ragu-ragu'}
               </button>
               <Button
-                variant="destructive"
                 className="w-full rounded-xl"
                 onClick={() => { setShowMobileNav(false); setShowSubmitConfirm(true); }}
               >
-                Selesai & Submit Ujian
+                Kumpulkan Ujian
               </Button>
             </div>
           </div>
@@ -927,35 +919,36 @@ export default function TakeExam() {
 
       {/* SUBMIT CONFIRM MODAL */}
       {showSubmitConfirm && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-sm">
           <div
             ref={submitModalRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="submit-confirm-title"
-            className="bg-white max-w-md w-full rounded-2xl border border-outline-variant shadow-xl overflow-hidden"
+            className="bg-white max-w-md w-full rounded-3xl border border-bone-200 shadow-xl overflow-hidden"
           >
             <div className="p-6 text-center space-y-4">
-              <div className="w-16 h-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 bg-navy-50 text-primary rounded-2xl flex items-center justify-center mx-auto">
                 <CheckSquare className="w-8 h-8" />
               </div>
-              <h3 id="submit-confirm-title" className="text-xl font-bold text-on-surface">Selesai Ujian?</h3>
+              <h3 id="submit-confirm-title" className="font-display text-xl font-bold text-on-surface">Selesai Ujian?</h3>
               <p className="text-on-surface-variant">Anda yakin ingin menyelesaikan dan mengumpulkan jawaban sekarang?</p>
               {unansweredCount > 0 && (
-                <div className="bg-error-container text-error text-sm font-semibold p-3 rounded-xl">
+                <div className="bg-red-50 text-red-700 text-sm font-semibold p-3 rounded-xl">
                   Masih ada <strong>{unansweredCount} soal</strong> yang belum dijawab!
                 </div>
               )}
             </div>
-            <div className="bg-surface-container-low px-6 py-4 border-t border-outline-variant flex justify-end gap-3">
+            <div className="bg-bone-50 px-6 py-4 border-t border-bone-200 flex justify-end gap-3">
               <Button variant="outline" onClick={() => setShowSubmitConfirm(false)} className="rounded-xl">
                 Kembali
               </Button>
               <Button
                 onClick={() => submitExam('manual')}
                 disabled={isSubmitting}
-                className="rounded-xl bg-primary hover:bg-primary-container"
+                className="gap-2 rounded-xl bg-primary hover:bg-primary-container"
               >
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {isSubmitting ? 'Mengumpulkan...' : 'Ya, Kumpulkan'}
               </Button>
             </div>

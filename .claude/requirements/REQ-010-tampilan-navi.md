@@ -64,7 +64,8 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 - `SiteSettings`: hapus logo memakai modal konfirmasi, bukan `window.confirm`.
 - Di ponsel, tabel presensi, dokumen, agenda, dan jenis potensi bisa digeser. Sebelumnya terpotong.
 
-### 9. Halaman ujian
-- `TakeExam`: rapikan sisa warna saja. Ukuran huruf soal, timer, dan anti-cheat tidak disentuh. Uji satu sesi ujian penuh.
+### 9. Halaman ujian ✅
+- `TakeExam`: sisa warna lama diganti dan semua teks berbahasa Indonesia. Ukuran huruf soal, timer, anti-cheat, dan penyimpanan jawaban tidak disentuh.
+- Tombol tanda tanya di kepala halaman dihapus karena tidak melakukan apa pun saat ditekan.
 
 Tidak termasuk: `AlumniRegister` dan `AlumniTracer` (rutenya sedang disembunyikan).
