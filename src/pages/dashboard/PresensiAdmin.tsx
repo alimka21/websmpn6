@@ -138,9 +138,11 @@ export default function PresensiAdmin() {
   const [kodeGuru, setKodeGuru]           = useState('');
   const [kodeSiswa, setKodeSiswa]         = useState('');
   const [kodeLapor, setKodeLapor]         = useState('');
+  const [kodeDashboard, setKodeDashboard] = useState('');
   const [showKodeGuru, setShowKodeGuru]   = useState(false);
   const [showKodeSiswa, setShowKodeSiswa] = useState(false);
   const [showKodeLapor, setShowKodeLapor] = useState(false);
+  const [showKodeDashboard, setShowKodeDashboard] = useState(false);
   const [savingKode, setSavingKode]       = useState(false);
   const [loadingKode, setLoadingKode]     = useState(false);
 
@@ -312,6 +314,7 @@ export default function PresensiAdmin() {
           setKodeGuru(d.kodeAksesGuru || '');
           setKodeSiswa(d.kodeAksesSiswa || '');
           setKodeLapor(d.kodeAksesLapor || '');
+          setKodeDashboard(d.kodeAksesDashboard || '');
         })
         .catch(() => {})
         .finally(() => setLoadingKode(false));
@@ -353,12 +356,14 @@ export default function PresensiAdmin() {
     if (kodeGuru && kodeGuru.length !== 6) { toast.error('Kode akses guru harus 6 karakter'); return; }
     if (kodeSiswa && kodeSiswa.length !== 6) { toast.error('Kode akses siswa harus 6 karakter'); return; }
     if (kodeLapor && kodeLapor.length !== 6) { toast.error('Kode akses lapor harus 6 karakter'); return; }
+    if (!/^[A-Z0-9]{6}$/.test(kodeDashboard)) { toast.error('Kode akses dashboard wajib 6 huruf atau angka'); return; }
     setSavingKode(true);
     try {
       await api.put('/api/admin/pengaturan-presensi/kode-akses', {
         kodeAksesGuru: kodeGuru || null,
         kodeAksesSiswa: kodeSiswa || null,
         kodeAksesLapor: kodeLapor || null,
+        kodeAksesDashboard: kodeDashboard,
       });
       toast.success('Kode akses berhasil disimpan');
     } catch (err: any) {
@@ -766,8 +771,8 @@ export default function PresensiAdmin() {
               <KeyRound className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h3 className="font-semibold text-on-surface">Kode Akses Presensi</h3>
-              <p className="text-sm text-on-surface-variant">Kode 6 karakter yang wajib diisi sebelum masuk halaman presensi publik</p>
+              <h3 className="font-semibold text-on-surface">Kode Akses</h3>
+              <p className="text-sm text-on-surface-variant">Kode 6 karakter untuk membuka presensi, lapor potensi, dan dashboard publik</p>
             </div>
           </div>
 
@@ -878,6 +883,41 @@ export default function PresensiAdmin() {
                   </button>
                 </div>
                 <p className="text-xs text-on-surface-variant">Kosongkan untuk menonaktifkan proteksi halaman lapor potensi</p>
+              </div>
+
+              {/* Kode Dashboard */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4" /> Kode Akses Dashboard Publik
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type={showKodeDashboard ? 'text' : 'password'}
+                      value={kodeDashboard}
+                      maxLength={6}
+                      onChange={e => setKodeDashboard(e.target.value.toUpperCase())}
+                      className="w-full px-3 py-2.5 border border-outline-variant rounded-lg text-sm font-mono tracking-widest focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none pr-10"
+                      placeholder="6 karakter"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowKodeDashboard(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+                    >
+                      {showKodeDashboard ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setKodeDashboard(generateKode())}
+                    title="Generate kode acak"
+                    className="px-3 py-2.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant transition-colors"
+                  >
+                    <Shuffle className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-xs text-on-surface-variant">Wajib diisi. Dipakai untuk Dashboard Kehadiran, Potensi, dan Tugas. Mengganti kode langsung menutup akses lama.</p>
               </div>
 
               <div className="flex justify-end pt-2">

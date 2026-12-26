@@ -34,6 +34,7 @@ const PresensiSiswaKiosk = lazy(() => import('./pages/PresensiSiswaKiosk'));
 const DashboardKehadiran = lazy(() => import('./pages/public-dashboard/DashboardKehadiran'));
 const DashboardPotensi   = lazy(() => import('./pages/public-dashboard/DashboardPotensi'));
 const DashboardTugas     = lazy(() => import('./pages/public-dashboard/DashboardTugas'));
+const GerbangDashboard   = lazy(() => import('./pages/public-dashboard/GerbangDashboard'));
 const LaporPotensi       = lazy(() => import('./pages/LaporPotensi'));
 const AdminPotensi       = lazy(() => import('./pages/dashboard/admin/AdminPotensi'));
 const AdminNilaiTugas   = lazy(() => import('./pages/dashboard/admin/AdminNilaiTugas'));
@@ -101,9 +102,12 @@ export default function App() {
           <Route path="/dokumen" element={<DokumenPublik />} />
           <Route path="/presensi/guru" element={<PresensiGuruKiosk />} />
           <Route path="/presensi/siswa" element={<PresensiSiswaKiosk />} />
-          <Route path="/dashboard-publik/kehadiran" element={<DashboardKehadiran />} />
-          <Route path="/dashboard-publik/potensi"   element={<DashboardPotensi />} />
-          <Route path="/dashboard-publik/tugas"     element={<DashboardTugas />} />
+          {/* Dashboard publik: wajib kode akses */}
+          <Route element={<GerbangDashboard />}>
+            <Route path="/dashboard-publik/kehadiran" element={<DashboardKehadiran />} />
+            <Route path="/dashboard-publik/potensi"   element={<DashboardPotensi />} />
+            <Route path="/dashboard-publik/tugas"     element={<DashboardTugas />} />
+          </Route>
           <Route path="/lapor"                       element={<LaporPotensi />} />
           {/* ALUMNI_HIDDEN: <Route path="/alumni/daftar" element={<AlumniRegister />} /> */}
 

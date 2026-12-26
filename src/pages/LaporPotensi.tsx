@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck, Star, AlertTriangle, Upload, X,
-  CheckCircle, Home, Loader2,
+  ShieldCheck, Star, AlertTriangle, Upload, X, CheckCircle,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../lib/api';
-import { useSiteConfig } from '../hooks/useSiteConfig';
-import SiteFooter from '../components/SiteFooter';
+import PublicLayout, { PageHeader } from '../components/PublicLayout';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -15,19 +14,18 @@ type Tipe = 'KEBAIKAN' | 'PELANGGARAN';
 
 interface GuruItem  { id: string; nama: string }
 interface KelasItem { id: string; nama: string; tingkat: string }
-interface SiswaItem { id: string; nama: string; nis: string }
+interface SiswaItem { id: string; nama: string }
 interface JenisItem { id: string; nama: string; poin: number }
 
 // ── Komponen ───────────────────────────────────────────────────────────────────
 
 export default function LaporPotensi() {
-  const cfg        = useSiteConfig();
-  const schoolName = cfg.namaSekolah || 'Portal Sekolah';
   const navigate   = useNavigate();
 
   useEffect(() => {
     if (!sessionStorage.getItem('lapor_ok')) {
-      navigate('/', { replace: true });
+      // Halaman depan membuka modal kode akses (lihat SiteHeader)
+      navigate('/', { replace: true, state: { akses: 'lapor' } });
     }
   }, [navigate]);
 
@@ -138,7 +136,7 @@ export default function LaporPotensi() {
       setSelectedSiswa(siswa ?? null);
       setSubmitted(true);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Gagal mengirim laporan');
+      toast.error(err?.message || 'Gagal mengirim laporan');
     } finally {
       setSubmitting(false);
     }
@@ -147,53 +145,41 @@ export default function LaporPotensi() {
   const resetForm = () => {
     setGuruId(''); setKelasId(''); setSiswaId('');
     setTipe('PELANGGARAN'); setJenisId('');
-    setKeterangan(''); setBuktiPreview('');
+    setKeterangan(''); setBuktiPreview(''); setBuktiUrl('');
     setSelectedSiswa(null); setErrors({}); setSubmitted(false);
   };
 
   // ── Shared select style ────────────────────────────────────────────────────
   const selectCls = (err?: string) =>
-    `w-full px-3 py-2.5 border rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none transition-colors ${err ? 'border-error' : 'border-outline-variant'}`;
+    `w-full rounded-xl border bg-bone-50 px-4 py-3 text-sm text-ink outline-none transition focus:border-navy-700 focus:ring-4 focus:ring-navy-700/10 ${err ? 'border-error' : 'border-bone-300'}`;
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col">
-
-      {/* ── Navbar ── */}
-      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-outline-variant/30 shadow-sm">
-        <div className="max-w-screen-xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {cfg.logoUrl && <img src={cfg.logoUrl} alt={schoolName} className="w-7 h-7 rounded-lg object-contain" />}
-            <span className="font-bold text-primary text-sm hidden sm:block">{schoolName}</span>
-            <span className="text-outline-variant hidden sm:block">|</span>
-            <span className="font-semibold text-on-surface flex items-center gap-1.5 text-sm">
-              <ShieldCheck className="w-4 h-4 text-primary" /> Form Laporan Potensi
-            </span>
-          </div>
-          <Link to="/" className="flex items-center gap-1.5 text-sm text-on-surface-variant hover:text-primary transition-colors font-medium">
-            <Home className="w-4 h-4" /> Beranda
-          </Link>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 md:px-8 py-8">
+    <PublicLayout>
+      <PageHeader
+        title="Lapor Potensi Siswa"
+        desc="Catat kebaikan atau pelanggaran siswa beserta buktinya."
+        jejak={[{ label: 'Lapor Potensi' }]}
+        className="!max-w-3xl"
+      />
+      <div className="relative z-10 mx-auto -mt-12 w-full max-w-3xl px-4 pb-20 sm:px-6">
 
         {submitted ? (
           /* ── Sukses ── */
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-10 flex flex-col items-center gap-5 text-center">
+          <div className="rounded-3xl bg-white shadow-xl shadow-ink/10 ring-1 ring-bone-200 p-10 flex flex-col items-center gap-5 text-center">
             <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center">
               <CheckCircle className="w-9 h-9 text-green-600" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-on-surface">Laporan Berhasil Dikirim</h2>
-              <p className="text-on-surface-variant text-sm mt-1">
+              <h2 className="text-xl font-display font-extrabold text-ink">Laporan Berhasil Dikirim</h2>
+              <p className="text-ink/60 text-sm mt-1">
                 Laporan untuk <strong>{selectedSiswa?.nama}</strong> telah tersimpan dan dapat dilihat di Dashboard Potensi.
               </p>
             </div>
             <div className="flex gap-3 flex-wrap justify-center">
-              <button onClick={resetForm} className="px-6 py-2.5 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors">
+              <button onClick={resetForm} className="px-6 py-2.5 bg-navy-700 text-white rounded-full text-sm font-semibold hover:bg-navy-900 transition-colors">
                 Lapor Lagi
               </button>
-              <Link to="/dashboard-publik/potensi" className="px-6 py-2.5 border border-outline-variant rounded-xl text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors">
+              <Link to="/dashboard-publik/potensi" className="px-6 py-2.5 border border-bone-300 rounded-full text-sm font-semibold text-ink hover:bg-bone-100 transition-colors">
                 Lihat Dashboard
               </Link>
             </div>
@@ -201,15 +187,15 @@ export default function LaporPotensi() {
         ) : (
           /* ── Form ── */
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 space-y-5">
-              <h2 className="font-bold text-on-surface text-lg flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-primary" />
+            <div className="rounded-3xl bg-white shadow-xl shadow-ink/10 ring-1 ring-bone-200 p-6 space-y-5">
+              <h2 className="font-display font-extrabold text-ink text-xl flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-navy-700" />
                 Formulir Laporan Potensi Siswa
               </h2>
 
               {/* Guru */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">
+                <label className="text-sm font-semibold text-ink">
                   Nama Guru <span className="text-error">*</span>
                 </label>
                 <select
@@ -225,7 +211,7 @@ export default function LaporPotensi() {
 
               {/* Kelas */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">
+                <label className="text-sm font-semibold text-ink">
                   Kelas <span className="text-error">*</span>
                 </label>
                 <select
@@ -241,7 +227,7 @@ export default function LaporPotensi() {
 
               {/* Siswa */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">
+                <label className="text-sm font-semibold text-ink">
                   Siswa <span className="text-error">*</span>
                 </label>
                 <select
@@ -253,14 +239,14 @@ export default function LaporPotensi() {
                   <option value="">
                     {!kelasId ? 'Pilih kelas terlebih dahulu' : loadingSiswa ? 'Memuat...' : 'Pilih siswa...'}
                   </option>
-                  {siswaList.map(s => <option key={s.id} value={s.id}>{s.nama} — {s.nis}</option>)}
+                  {siswaList.map(s => <option key={s.id} value={s.id}>{s.nama}</option>)}
                 </select>
                 {errors.siswa && <p className="text-xs text-error">{errors.siswa}</p>}
               </div>
 
               {/* Tipe laporan */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">
+                <label className="text-sm font-semibold text-ink">
                   Tipe Laporan <span className="text-error">*</span>
                 </label>
                 <div className="flex gap-3">
@@ -273,7 +259,7 @@ export default function LaporPotensi() {
                           ? t === 'KEBAIKAN'
                             ? 'bg-green-50 border-green-400 text-green-700'
                             : 'bg-red-50 border-red-400 text-red-700'
-                          : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'
+                          : 'border-bone-300 text-ink/60 hover:bg-bone-100'
                       }`}
                     >
                       {t === 'KEBAIKAN' ? <Star className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -285,7 +271,7 @@ export default function LaporPotensi() {
 
               {/* Jenis */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">
+                <label className="text-sm font-semibold text-ink">
                   Jenis {tipe === 'KEBAIKAN' ? 'Kebaikan' : 'Pelanggaran'} <span className="text-error">*</span>
                 </label>
                 <select
@@ -309,24 +295,27 @@ export default function LaporPotensi() {
 
               {/* Bukti foto */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">Bukti Foto (opsional)</label>
+                <label className="text-sm font-semibold text-ink">Bukti Foto (opsional)</label>
                 {buktiPreview ? (
                   <div className="relative w-48">
-                    <img src={buktiPreview} alt="Bukti" className="w-48 h-36 object-cover rounded-xl border border-outline-variant" />
+                    <img src={buktiPreview} alt="Bukti" className="w-48 h-36 object-cover rounded-xl border border-bone-300" />
+                    {uploadingBukti && <p className="mt-1 text-xs text-ink/60">Mengunggah foto...</p>}
                     <button
                       type="button"
-                      onClick={() => setBuktiPreview('')}
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-error text-white rounded-full flex items-center justify-center shadow"
+                      onClick={() => { setBuktiPreview(''); setBuktiUrl(''); }}
+                      disabled={uploadingBukti}
+                      aria-label="Hapus foto bukti"
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-error text-white rounded-full flex items-center justify-center shadow disabled:opacity-50"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex items-center gap-3 px-4 py-3 border-2 border-dashed border-outline-variant rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
-                    <Upload className="w-5 h-5 text-on-surface-variant" />
+                  <label className="flex items-center gap-3 px-4 py-3 border-2 border-dashed border-bone-300 rounded-xl cursor-pointer hover:border-navy-700 hover:bg-navy-50 transition-colors">
+                    <Upload className="w-5 h-5 text-ink/60" />
                     <div>
-                      <p className="text-sm font-medium text-on-surface">Unggah foto bukti</p>
-                      <p className="text-xs text-on-surface-variant">JPG / PNG, maks. 5MB</p>
+                      <p className="text-sm font-medium text-ink">Unggah foto bukti</p>
+                      <p className="text-xs text-ink/60">JPG / PNG, maks. 5MB</p>
                     </div>
                     <input type="file" accept="image/*" className="hidden" onChange={handleBuktiChange} />
                   </label>
@@ -335,13 +324,13 @@ export default function LaporPotensi() {
 
               {/* Keterangan */}
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-on-surface">Keterangan (opsional)</label>
+                <label className="text-sm font-semibold text-ink">Keterangan (opsional)</label>
                 <textarea
                   value={keterangan}
                   onChange={e => setKeterangan(e.target.value)}
                   rows={3}
                   placeholder="Ceritakan kronologi singkat..."
-                  className="w-full px-3 py-2.5 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface resize-none"
+                  className="w-full resize-none rounded-xl border border-bone-300 bg-bone-50 px-4 py-3 text-sm text-ink outline-none transition focus:border-navy-700 focus:ring-4 focus:ring-navy-700/10"
                 />
               </div>
             </div>
@@ -349,15 +338,13 @@ export default function LaporPotensi() {
             <button
               type="submit"
               disabled={submitting || uploadingBukti}
-              className="w-full py-3.5 bg-primary text-white rounded-xl font-semibold text-sm hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-navy-700 text-white rounded-full font-semibold text-sm hover:bg-navy-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Mengirim...</> : 'Kirim Laporan'}
             </button>
           </form>
         )}
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </PublicLayout>
   );
 }

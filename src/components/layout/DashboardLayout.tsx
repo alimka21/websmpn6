@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-do
 import { toast } from 'sonner';
 import {
   LogOut, Menu, X, LayoutDashboard, Users, FileText, Settings,
-  GraduationCap, ClipboardList, PenTool, Newspaper,
+  ClipboardList, PenTool, Newspaper,
   ExternalLink, CalendarCheck, FolderOpen, Activity, ShieldCheck, BookOpen,
 } from 'lucide-react';
 import { useAuthStore, Role } from '../../store/authStore';
@@ -11,6 +11,7 @@ import { Button } from '../ui/button';
 import { cn } from '../../lib/utils';
 import { useModalA11y } from '../../hooks/useModalA11y';
 import { useSiteConfig } from '../../hooks/useSiteConfig';
+import { Lambang } from '../SiteHeader';
 
 interface NavItem { label: string; href: string; icon: React.ReactNode }
 
@@ -124,30 +125,25 @@ export default function DashboardLayout() {
   const userInitial = (user?.profile?.nama?.[0] || user?.email?.[0] || 'U').toUpperCase();
 
   const Sidebar = (
-    <aside className="w-72 bg-surface-container-lowest border-r border-outline-variant flex flex-col h-full">
+    <aside className="relative isolate flex h-full w-72 flex-col overflow-hidden bg-gradient-to-b from-navy-900 to-navy-950 text-white">
+      <div className="absolute inset-0 -z-10 bg-kawung text-white opacity-[0.04]" aria-hidden="true" />
       {/* Branding */}
-      <div className="px-8 py-8 flex items-center justify-between border-b border-outline-variant/50">
+      <div className="px-6 py-6 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-3 min-w-0">
-          {siteLogo ? (
-            <img src={siteLogo} alt={siteName} className="w-9 h-9 rounded-lg object-contain shrink-0" />
-          ) : (
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5 text-primary" />
-            </div>
-          )}
+          <Lambang logoUrl={siteLogo} nama={siteName} className="h-10 w-10" />
           <div className="min-w-0">
-            <h1 className="text-[18px] font-bold text-primary leading-tight tracking-tight truncate">
+            <h1 className="font-display text-[17px] font-bold text-white leading-tight tracking-tight truncate">
               {siteName}
             </h1>
             {siteJenjang && (
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-on-surface-variant mt-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-bone-300 mt-0.5">
                 Jenjang {siteJenjang}
               </p>
             )}
           </div>
         </div>
         <button
-          className="lg:hidden text-on-surface-variant hover:text-on-surface"
+          className="lg:hidden text-white/70 hover:text-white"
           onClick={() => setSidebarOpen(false)}
           aria-label="Tutup menu"
         >
@@ -165,14 +161,14 @@ export default function DashboardLayout() {
               to={item.href}
               onClick={() => setSidebarOpen(false)}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200',
+                'flex items-center gap-3 px-4 py-2.5 rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bone-300',
                 active
-                  ? 'bg-primary-fixed text-primary font-semibold shadow-sm'
-                  : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                  ? 'bg-bone-200 text-ink font-semibold shadow-sm'
+                  : 'text-white/75 hover:bg-white/10 hover:text-white'
               )}
             >
               {item.icon}
-              <span className="text-base truncate">{item.label}</span>
+              <span className="text-[15px] truncate">{item.label}</span>
             </NavLink>
           );
         })}
@@ -181,11 +177,11 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-background font-body overflow-hidden">
       {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-on-surface/30 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-navy-950/50 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -209,8 +205,8 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
         {/* Topbar */}
-        <header className="h-20 bg-surface/90 backdrop-blur-md border-b border-outline-variant flex items-center justify-between px-8 sticky top-0 z-40 shrink-0">
-          <div className="flex items-center gap-4">
+        <header className="h-16 sm:h-20 bg-surface/90 backdrop-blur-md border-b border-bone-200 flex items-center justify-between gap-3 px-4 sm:px-8 sticky top-0 z-40 shrink-0">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               className="lg:hidden p-2 -ml-2 rounded-lg text-on-surface-variant hover:bg-surface-container"
               onClick={() => setSidebarOpen(true)}
@@ -218,10 +214,10 @@ export default function DashboardLayout() {
             >
               <Menu className="w-6 h-6" />
             </button>
-            <h2 className="text-[22px] font-bold text-on-surface truncate">{pageTitle}</h2>
+            <h2 className="font-display text-lg sm:text-[22px] font-bold text-on-surface truncate">{pageTitle}</h2>
           </div>
 
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-6 shrink-0">
             <Link
               to="/"
               target="_blank"
@@ -242,7 +238,7 @@ export default function DashboardLayout() {
                 <p className="text-sm font-bold leading-none text-on-surface truncate max-w-[160px]">
                   {userName}
                 </p>
-                <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider mt-1">
+                <p className="text-[11px] text-on-surface-variant font-semibold uppercase tracking-wider mt-1">
                   Role: {roleLabel(user?.role)}
                 </p>
               </div>
@@ -250,17 +246,17 @@ export default function DashboardLayout() {
 
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="flex items-center gap-2 px-4 py-2 text-error hover:bg-error/5 rounded-lg transition-all font-semibold text-sm border border-transparent hover:border-error/20"
+              className="flex items-center gap-2 px-2 sm:px-4 py-2 text-error hover:bg-error/5 rounded-lg transition-all font-semibold text-sm border border-transparent hover:border-error/20"
             >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Keluar</span>
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Keluar</span>
             </button>
           </div>
         </header>
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto bg-background">
-          <div className="p-8 max-w-7xl mx-auto">
+          <div className="p-4 sm:p-8 max-w-7xl mx-auto">
             <Outlet />
           </div>
         </main>
@@ -274,13 +270,13 @@ export default function DashboardLayout() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="logout-title"
-            className="w-full max-w-sm bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl"
+            className="w-full max-w-sm bg-surface-container-lowest border border-bone-200 rounded-2xl shadow-xl"
           >
             <div className="px-6 pt-6 pb-4 text-center">
               <div className="mx-auto w-12 h-12 rounded-full bg-error-container flex items-center justify-center mb-3">
                 <LogOut className="w-6 h-6 text-error" />
               </div>
-              <h2 id="logout-title" className="text-xl font-semibold text-on-surface">
+              <h2 id="logout-title" className="font-display text-xl font-bold text-on-surface">
                 Keluar dari sistem?
               </h2>
               <p className="text-sm text-on-surface-variant mt-2">

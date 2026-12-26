@@ -16,7 +16,7 @@ Dashboard rekapitulasi nilai siswa yang dapat diakses dari navbar landing page. 
 
 | # | Keputusan | Jawaban |
 |---|-----------|---------|
-| 1 | Akses dashboard | **Publik** — langsung diakses tanpa kode akses |
+| 1 | Akses dashboard | **Kode akses** (6 karakter, diatur admin di Presensi → Pengaturan). Lihat REQ-007 bagian Kode Akses |
 | 2 | Kolom tabel | **Dinamis** — mengikuti daftar ujian/tugas yang ada |
 | 3 | Ujian online → dashboard | Guru **harus konfirmasi** per ujian apakah nilainya dimasukkan ke dashboard atau tidak |
 | 4 | Kolom manual | Guru bisa tambah kolom non-ujian dengan field: **Judul, Jenis Tugas, Materi/Bab** |

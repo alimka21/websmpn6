@@ -113,6 +113,11 @@ export type AbsensiSiswa = Prisma.AbsensiSiswaModel
  */
 export type PengaturanPresensi = Prisma.PengaturanPresensiModel
 /**
+ * Model AksesDashboard
+ * 
+ */
+export type AksesDashboard = Prisma.AksesDashboardModel
+/**
  * Model JenisKebaikan
  * 
  */

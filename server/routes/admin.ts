@@ -10,6 +10,7 @@ import { requireAuth, requireRole } from '../middleware';
 import { getPaginationParams, buildPaginatedResult } from '../lib/pagination';
 import { withCache, invalidateByPrefix } from '../lib/cache';
 import { toTitleCase } from '../lib/format';
+import { ambilKodeDashboard, simpanKodeDashboard } from '../lib/aksesDashboard';
 import {
   validate,
   CreateUserSchema, UpdateUserSchema, BulkDeleteSchema, ResetPasswordSchema,
@@ -2399,6 +2400,7 @@ router.get('/pengaturan-presensi/kode-akses', async (req, res, next) => {
       kodeAksesGuru: cfg?.kodeAksesGuru || null,
       kodeAksesSiswa: cfg?.kodeAksesSiswa || null,
       kodeAksesLapor: cfg?.kodeAksesLapor || null,
+      kodeAksesDashboard: await ambilKodeDashboard(),
     });
   } catch (err) {
     next(err);
@@ -2407,10 +2409,11 @@ router.get('/pengaturan-presensi/kode-akses', async (req, res, next) => {
 
 router.put('/pengaturan-presensi/kode-akses', async (req, res, next) => {
   try {
-    const { kodeAksesGuru, kodeAksesSiswa, kodeAksesLapor } = req.body as {
+    const { kodeAksesGuru, kodeAksesSiswa, kodeAksesLapor, kodeAksesDashboard } = req.body as {
       kodeAksesGuru?: string;
       kodeAksesSiswa?: string;
       kodeAksesLapor?: string;
+      kodeAksesDashboard?: string;
     };
 
     const data: Record<string, string | null> = {};
@@ -2433,6 +2436,10 @@ router.put('/pengaturan-presensi/kode-akses', async (req, res, next) => {
       }
       data.kodeAksesLapor = kodeAksesLapor || null;
     }
+    // Dashboard berisi data siswa, jadi kodenya tidak boleh dikosongkan
+    if (kodeAksesDashboard !== undefined && (typeof kodeAksesDashboard !== 'string' || !/^[A-Z0-9]{6}$/.test(kodeAksesDashboard))) {
+      return res.status(400).json({ error: 'Kode akses dashboard harus tepat 6 huruf besar atau angka' });
+    }
 
     const existing = await prisma.pengaturanPresensi.findFirst();
     if (existing) {
@@ -2440,6 +2447,7 @@ router.put('/pengaturan-presensi/kode-akses', async (req, res, next) => {
     } else {
       await prisma.pengaturanPresensi.create({ data: data as any });
     }
+    if (kodeAksesDashboard !== undefined) await simpanKodeDashboard(kodeAksesDashboard);
 
     res.json({ success: true });
   } catch (err) {

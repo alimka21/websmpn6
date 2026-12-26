@@ -22,17 +22,21 @@ Tata letak baru, footer, ilustrasi SVG di hero (`src/components/HeroIlustrasi.ts
 - `KartuBerita`: satu kartu berita untuk landing, daftar, dan detail.
 - Diterapkan ke `BeritaList`, `BeritaDetail`, `DokumenPublik`, `NotFoundPage`.
 
-### 2. Login
-- `LoginPage`: panel navi dengan `HeroIlustrasi` menggantikan foto hero.
-- Setelah ini kolom "foto hero" di `SiteSettings` tidak dipakai lagi; hapus dari formulir (kolom database dibiarkan).
+### 2. Login ✅
+- `LoginPage`: panel navi dengan `HeroIlustrasi` (pita atas di ponsel, separuh layar di desktop) dan validasi per kolom.
+- Kolom foto hero dihapus dari `SiteSettings` dan tidak lagi ikut terkirim saat menyimpan. Kolom `heroImageUrl` dan isinya di database dibiarkan.
 
-### 3. Dashboard publik & Lapor
-- `DashboardKehadiran`, `DashboardPotensi`, `DashboardTugas`, `LaporPotensi`, termasuk warna grafik.
+### 3. Dashboard publik & Lapor ✅
+- `DashboardPublikLayout`: pita judul, tab pindah dashboard, `KartuAngka`, dan kelas bersama `KARTU`, `KOLOM`, `LABEL`, `TOMBOL`.
+- Diterapkan ke `DashboardKehadiran`, `DashboardPotensi`, `DashboardTugas`, `LaporPotensi`. Ketiga dashboard tidak punya grafik.
+- `/lapor` tanpa kode akses membuka modal kode di halaman depan (`state.akses` di `SiteHeader`).
 
-### 4. Token global + kerangka dashboard
-- Pindahkan nilai `.tema-navi` ke token global di `src/index.css`, lalu hapus kelas sementara itu.
-- `DashboardLayout` (sidebar, topbar) dan komponen `src/components/ui/`.
-- Dampak paling luas: semua halaman login, kiosk, dan halaman ujian ikut berganti warna. Rilis saat tidak ada ujian berlangsung.
+### 4. Token global + kerangka dashboard ✅
+- Token warna global di `src/index.css` sekarang navi dan putih tulang. Kelas sementara `.tema-navi` dan utilitas hero lama dihapus.
+- `DashboardLayout`: sidebar navi bermotif kawung, menu aktif putih tulang, topbar dan jarak menyesuaikan ponsel, huruf `font-body`.
+- `button`, `card`, `input`, `select` di `src/components/ui/` memakai token, bukan `slate-*`.
+- Halaman ujian ikut berganti warna; huruf Inter dan ukuran soal tetap. Rilis saat tidak ada ujian berlangsung.
+- Kiosk belum berubah karena warnanya ditulis langsung di halamannya (langkah 5).
 
 ### 5. Kiosk presensi
 - `PresensiGuruKiosk`, `PresensiSiswaKiosk`. Uji kamera dan kode akses di HP asli.

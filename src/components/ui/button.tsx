@@ -20,7 +20,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               isPrimary,
             "bg-secondary text-white hover:bg-secondary/90 shadow-sm rounded-lg":
               variant === "secondary",
-            "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg":
+            "border border-outline-variant bg-white text-on-surface hover:bg-surface-container rounded-lg":
               variant === "outline",
             "bg-transparent text-primary hover:bg-primary/5 rounded-lg":
               variant === "ghost",

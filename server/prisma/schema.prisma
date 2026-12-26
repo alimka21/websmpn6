@@ -338,6 +338,13 @@ model PengaturanPresensi {
   updatedAt         DateTime @updatedAt
 }
 
+// Kode akses dashboard publik (satu baris, id = 1). Sengaja terpisah dari PengaturanPresensi.
+model AksesDashboard {
+  id        Int      @id @default(1)
+  kode      String   @db.VarChar(6)
+  updatedAt DateTime @updatedAt
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // REQ-008: SISTEM POTENSI SISWA
 // ─────────────────────────────────────────────────────────────────────────────

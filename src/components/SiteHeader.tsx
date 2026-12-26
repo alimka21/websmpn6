@@ -55,7 +55,7 @@ export default function SiteHeader() {
   const [aksesLoading, setAksesLoading]   = useState(false);
   const kodeRef                           = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const diBeranda = pathname === '/';
   const aktif = diBeranda ? activeSection : pathname.startsWith('/berita') ? 'berita' : '';
 
@@ -76,6 +76,13 @@ export default function SiteHeader() {
     setTimeout(() => kodeRef.current?.focus(), 100);
   };
 
+  // Halaman berkode akses mengirim pengunjung ke sini dengan state.akses
+  useEffect(() => {
+    if (!state?.akses) return;
+    bukaModalAkses(state.akses);
+    navigate(pathname, { replace: true, state: null });
+  }, [state]);
+
   const verifikasiKode = async () => {
     if (kodeInput.length !== 6) {
       toast.error('Kode akses harus 6 karakter');
@@ -94,7 +101,7 @@ export default function SiteHeader() {
         navigate(`/presensi/${aksesModal.jenis}`);
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Kode akses salah');
+      toast.error(err?.message || 'Kode akses salah');
     } finally {
       setAksesLoading(false);
     }
@@ -163,7 +170,7 @@ export default function SiteHeader() {
               <DropdownMenuTrigger asChild>
                 <button className={`${navLink(false)} inline-flex items-center gap-1`}>Dashboard <ChevronDown className="h-3.5 w-3.5" /></button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="tema-navi min-w-[230px] rounded-xl p-1.5">
+              <DropdownMenuContent align="start" className="min-w-[230px] rounded-xl p-1.5">
                 {DASHBOARD_LINKS.map(({ to, icon: Icon, label }) => (
                   <DropdownMenuItem key={to} asChild>
                     <Link to={to} className="flex items-center gap-3 rounded-lg py-2 font-medium">
@@ -179,7 +186,7 @@ export default function SiteHeader() {
               <DropdownMenuTrigger asChild>
                 <button className={`${navLink(false)} inline-flex items-center gap-1`}>Presensi <ChevronDown className="h-3.5 w-3.5" /></button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="tema-navi min-w-[190px] rounded-xl p-1.5">
+              <DropdownMenuContent align="start" className="min-w-[190px] rounded-xl p-1.5">
                 <DropdownMenuItem onSelect={() => bukaModalAkses('guru')} className="flex cursor-pointer items-center gap-3 rounded-lg py-2 font-medium">
                   <GraduationCap className="h-4 w-4 text-navy-700" /> Presensi Guru
                 </DropdownMenuItem>
@@ -203,7 +210,7 @@ export default function SiteHeader() {
 
       {/* ══════════ MOBILE MENU → Sheet ══════════ */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="tema-navi font-body w-[300px] p-0 flex flex-col bg-surface" showCloseButton>
+        <SheetContent side="left" className="font-body w-[300px] p-0 flex flex-col bg-surface" showCloseButton>
           <SheetHeader className="px-5 pt-5 pb-4 border-b border-outline-variant/30">
             <SheetTitle className="text-primary font-extrabold tracking-tight text-lg flex items-center gap-2">
               {cfg.logoUrl && <img src={cfg.logoUrl} alt={schoolName} className="w-7 h-7 rounded object-contain" />}
@@ -281,7 +288,7 @@ export default function SiteHeader() {
         open={aksesModal.open}
         onOpenChange={(open) => !open && setAksesModal({ open: false, jenis: null })}
       >
-        <DialogContent className="tema-navi font-body max-w-sm rounded-2xl p-6 gap-0" showCloseButton={false}>
+        <DialogContent className="font-body max-w-sm rounded-2xl p-6 gap-0" showCloseButton={false}>
           <DialogHeader className="mb-5">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center shrink-0 shadow-md shadow-primary/25">

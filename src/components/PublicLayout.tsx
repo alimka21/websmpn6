@@ -15,7 +15,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   }, [pathname]);
 
   return (
-    <div className="tema-navi flex min-h-screen flex-col bg-bone-50 font-body text-ink/80 antialiased selection:bg-navy-200 selection:text-ink">
+    <div className="flex min-h-screen flex-col bg-bone-50 font-body text-ink/80 antialiased selection:bg-navy-200 selection:text-ink">
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />

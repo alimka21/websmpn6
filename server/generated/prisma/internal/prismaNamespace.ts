@@ -409,6 +409,7 @@ export const ModelName = {
   PresensiSiswa: 'PresensiSiswa',
   AbsensiSiswa: 'AbsensiSiswa',
   PengaturanPresensi: 'PengaturanPresensi',
+  AksesDashboard: 'AksesDashboard',
   JenisKebaikan: 'JenisKebaikan',
   JenisPelanggaran: 'JenisPelanggaran',
   LaporanPotensi: 'LaporanPotensi',
@@ -436,7 +437,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "admin" | "guru" | "guruMataPelajaran" | "kelas" | "guruKelas" | "siswa" | "ujian" | "ujianKelas" | "soal" | "opsi" | "sesiUjian" | "jawaban" | "pelanggaran" | "presensiGuru" | "presensiSiswa" | "absensiSiswa" | "pengaturanPresensi" | "jenisKebaikan" | "jenisPelanggaran" | "laporanPotensi" | "kolomNilai" | "kolomNilaiKelas" | "nilaiSiswa" | "alumni" | "berita" | "siteConfig" | "logoMitra" | "dokumenSekolah" | "agendaSekolah"
+    modelProps: "user" | "userSession" | "admin" | "guru" | "guruMataPelajaran" | "kelas" | "guruKelas" | "siswa" | "ujian" | "ujianKelas" | "soal" | "opsi" | "sesiUjian" | "jawaban" | "pelanggaran" | "presensiGuru" | "presensiSiswa" | "absensiSiswa" | "pengaturanPresensi" | "aksesDashboard" | "jenisKebaikan" | "jenisPelanggaran" | "laporanPotensi" | "kolomNilai" | "kolomNilaiKelas" | "nilaiSiswa" | "alumni" | "berita" | "siteConfig" | "logoMitra" | "dokumenSekolah" | "agendaSekolah"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1694,6 +1695,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AksesDashboard: {
+      payload: Prisma.$AksesDashboardPayload<ExtArgs>
+      fields: Prisma.AksesDashboardFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AksesDashboardFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AksesDashboardFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        findFirst: {
+          args: Prisma.AksesDashboardFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AksesDashboardFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        findMany: {
+          args: Prisma.AksesDashboardFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>[]
+        }
+        create: {
+          args: Prisma.AksesDashboardCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        createMany: {
+          args: Prisma.AksesDashboardCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.AksesDashboardDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        update: {
+          args: Prisma.AksesDashboardUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        deleteMany: {
+          args: Prisma.AksesDashboardDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AksesDashboardUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.AksesDashboardUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AksesDashboardPayload>
+        }
+        aggregate: {
+          args: Prisma.AksesDashboardAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAksesDashboard>
+        }
+        groupBy: {
+          args: Prisma.AksesDashboardGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AksesDashboardGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AksesDashboardCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AksesDashboardCountAggregateOutputType> | number
+        }
+      }
+    }
     JenisKebaikan: {
       payload: Prisma.$JenisKebaikanPayload<ExtArgs>
       fields: Prisma.JenisKebaikanFieldRefs
@@ -2771,6 +2838,15 @@ export const PengaturanPresensiScalarFieldEnum = {
 export type PengaturanPresensiScalarFieldEnum = (typeof PengaturanPresensiScalarFieldEnum)[keyof typeof PengaturanPresensiScalarFieldEnum]
 
 
+export const AksesDashboardScalarFieldEnum = {
+  id: 'id',
+  kode: 'kode',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AksesDashboardScalarFieldEnum = (typeof AksesDashboardScalarFieldEnum)[keyof typeof AksesDashboardScalarFieldEnum]
+
+
 export const JenisKebaikanScalarFieldEnum = {
   id: 'id',
   nama: 'nama',
@@ -3191,6 +3267,13 @@ export const PengaturanPresensiOrderByRelevanceFieldEnum = {
 export type PengaturanPresensiOrderByRelevanceFieldEnum = (typeof PengaturanPresensiOrderByRelevanceFieldEnum)[keyof typeof PengaturanPresensiOrderByRelevanceFieldEnum]
 
 
+export const AksesDashboardOrderByRelevanceFieldEnum = {
+  kode: 'kode'
+} as const
+
+export type AksesDashboardOrderByRelevanceFieldEnum = (typeof AksesDashboardOrderByRelevanceFieldEnum)[keyof typeof AksesDashboardOrderByRelevanceFieldEnum]
+
+
 export const JenisKebaikanOrderByRelevanceFieldEnum = {
   id: 'id',
   nama: 'nama'
@@ -3502,6 +3585,7 @@ export type GlobalOmitConfig = {
   presensiSiswa?: Prisma.PresensiSiswaOmit
   absensiSiswa?: Prisma.AbsensiSiswaOmit
   pengaturanPresensi?: Prisma.PengaturanPresensiOmit
+  aksesDashboard?: Prisma.AksesDashboardOmit
   jenisKebaikan?: Prisma.JenisKebaikanOmit
   jenisPelanggaran?: Prisma.JenisPelanggaranOmit
   laporanPotensi?: Prisma.LaporanPotensiOmit

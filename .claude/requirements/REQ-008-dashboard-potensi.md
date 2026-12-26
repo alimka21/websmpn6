@@ -9,7 +9,7 @@
 
 | # | Keputusan | Jawaban |
 |---|-----------|---------|
-| 1 | Akses Dashboard Potensi | **Publik** — langsung diakses tanpa kode akses |
+| 1 | Akses Dashboard Potensi | **Kode akses** (6 karakter, diatur admin di Presensi → Pengaturan). Lihat REQ-007 bagian Kode Akses |
 | 2 | Akses Form Lapor | **Publik** — siapapun bisa lapor, admin bisa hapus laporan tidak valid |
 
 ---
@@ -33,7 +33,7 @@ Tambah item **"Lapor"** di navbar landing page (sejajar dengan Dashboard, Login 
 | Field | Tipe | Wajib | Keterangan |
 |-------|------|-------|-----------|
 | Nama Pelapor | Text | ✅ | Nama guru yang melapor |
-| Nama Siswa | Search/Select | ✅ | Search by nama atau NIS, tampil dropdown |
+| Nama Siswa | Search/Select | ✅ | Pilih dari daftar nama per kelas, tanpa NIS (nama kembar diberi 3 digit terakhir NIS) |
 | Kelas | Auto-fill | ✅ | Terisi otomatis setelah pilih siswa |
 | Tipe Laporan | Toggle | ✅ | KEBAIKAN / PELANGGARAN |
 | Jenis | Select | ✅ | Dropdown dari DB sesuai tipe terpilih (nama + poin) |

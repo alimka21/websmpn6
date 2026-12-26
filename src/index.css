@@ -19,7 +19,7 @@
   /* — Font — */
   --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
 
-  /* — Font & palet halaman depan: navi, putih tulang, hitam — */
+  /* — Font & palet utama: navi, putih tulang, hitam — */
   --font-body: "Instrument Sans", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --color-navy-50: #f0f3f9;
@@ -38,15 +38,15 @@
   --color-ink: #0d0d0f;
 
   /* — Colors — */
-  --color-primary: #0877bb;
+  --color-primary: #1d3869;
   --color-on-primary: #ffffff;
-  --color-primary-container: #06649f;
-  --color-on-primary-container: #cdeafa;
-  --color-inverse-primary: #8fd0f2;
-  --color-primary-fixed: #d6eefa;
-  --color-primary-fixed-dim: #a6daf4;
-  --color-on-primary-fixed: #002b45;
-  --color-on-primary-fixed-variant: #075c92;
+  --color-primary-container: #102141;
+  --color-on-primary-container: #dde4f0;
+  --color-inverse-primary: #bccae0;
+  --color-primary-fixed: #dde4f0;
+  --color-primary-fixed-dim: #bccae0;
+  --color-on-primary-fixed: #0a162d;
+  --color-on-primary-fixed-variant: #162c54;
 
   --color-secondary: #5a5f62;
   --color-on-secondary: #ffffff;
@@ -61,8 +61,8 @@
   --color-on-tertiary: #ffffff;
   --color-tertiary-container: #3c4c61;
   --color-on-tertiary-container: #acbcd6;
-  --color-tertiary-fixed: #d3e4fe;
-  --color-tertiary-fixed-dim: #b7c8e1;
+  --color-tertiary-fixed: #eae3d4;
+  --color-tertiary-fixed-dim: #dccfb8;
   --color-on-tertiary-fixed: #0b1c30;
   --color-on-tertiary-fixed-variant: #38485d;
 
@@ -71,27 +71,27 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
 
-  --color-surface: #f7fbfe;
-  --color-surface-dim: #cbe3f2;
-  --color-surface-bright: #f7fbfe;
+  --color-surface: #fbf9f4;
+  --color-surface-dim: #dccfb8;
+  --color-surface-bright: #fbf9f4;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #eef7fc;
-  --color-surface-container: #e5f3fb;
-  --color-surface-container-high: #dceffa;
-  --color-surface-container-highest: #d3eaf8;
-  --color-on-surface: #131b2e;
-  --color-on-surface-variant: #444653;
-  --color-surface-variant: #d3eaf8;
+  --color-surface-container-low: #fbf9f4;
+  --color-surface-container: #f5f1e8;
+  --color-surface-container-high: #f0eadc;
+  --color-surface-container-highest: #eae3d4;
+  --color-on-surface: #0d0d0f;
+  --color-on-surface-variant: #4d4b47;
+  --color-surface-variant: #eae3d4;
 
-  --color-outline: #757684;
-  --color-outline-variant: #c4c5d5;
+  --color-outline: #7d786d;
+  --color-outline-variant: #e0d6c2;
 
-  --color-inverse-surface: #283044;
-  --color-inverse-on-surface: #eef0ff;
-  --color-surface-tint: #1a9ad6;
+  --color-inverse-surface: #102141;
+  --color-inverse-on-surface: #f5f1e8;
+  --color-surface-tint: #2a4a80;
 
-  --color-background: #f7fbfe;
-  --color-on-background: #131b2e;
+  --color-background: #fbf9f4;
+  --color-on-background: #0d0d0f;
 
   /* — Border radius — */
   --radius: 0.5rem;
@@ -153,22 +153,22 @@
    Values mirror the existing @theme tokens above. */
 @theme {
   /* Shadcn semantic aliases */
-  --color-foreground: #131b2e;
+  --color-foreground: #0d0d0f;
   --color-card: #ffffff;
-  --color-card-foreground: #131b2e;
+  --color-card-foreground: #0d0d0f;
   --color-popover: #ffffff;
-  --color-popover-foreground: #131b2e;
+  --color-popover-foreground: #0d0d0f;
   --color-primary-foreground: #ffffff;
-  --color-secondary-foreground: #131b2e;
-  --color-muted: #e5f3fb;
-  --color-muted-foreground: #444653;
-  --color-accent: #dceffa;
-  --color-accent-foreground: #131b2e;
+  --color-secondary-foreground: #0d0d0f;
+  --color-muted: #eae3d4;
+  --color-muted-foreground: #4d4b47;
+  --color-accent: #f0f3f9;
+  --color-accent-foreground: #0d0d0f;
   --color-destructive: #ba1a1a;
   --color-destructive-foreground: #ffffff;
-  --color-border: #c4c5d5;
-  --color-input: #e5f3fb;
-  --color-ring: #0877bb;
+  --color-border: #e0d6c2;
+  --color-input: #dccfb8;
+  --color-ring: #1d3869;
 }
 
 @layer base {
@@ -179,20 +179,6 @@
 
 /* ─── Landing page utilities ─── */
 
-/* Mengganti token biru dengan navi hanya di halaman depan (termasuk modal & menu
-   yang dirender di luar halaman), tanpa memengaruhi dashboard dan ujian. */
-.tema-navi {
-  --color-primary: #1d3869;
-  --color-primary-container: #102141;
-  --color-background: #fbf9f4;
-  --color-surface: #fbf9f4;
-  --color-surface-container: #f5f1e8;
-  --color-muted: #eae3d4;
-  --color-accent: #f0f3f9;
-  --color-on-surface: #0d0d0f;
-  --color-ring: #1d3869;
-}
-
 /* Motif kawung tipis sebagai tekstur latar; warna mengikuti currentColor. */
 @utility bg-kawung {
   background-color: currentColor;
@@ -200,44 +186,6 @@
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cellipse cx='24' cy='12' rx='6' ry='10'/%3E%3Cellipse cx='24' cy='36' rx='6' ry='10'/%3E%3Cellipse cx='12' cy='24' rx='10' ry='6'/%3E%3Cellipse cx='36' cy='24' rx='10' ry='6'/%3E%3Ccircle cx='24' cy='24' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='0' r='1.6' fill='black'/%3E%3Ccircle cx='0' cy='48' r='1.6' fill='black'/%3E%3Ccircle cx='48' cy='48' r='1.6' fill='black'/%3E%3C/g%3E%3C/svg%3E");
   -webkit-mask-size: 48px 48px;
   mask-size: 48px 48px;
-}
-
-.hero-gradient {
-  background: linear-gradient(135deg, #1a9ad6 0%, #0877bb 100%);
-}
-
-.glass-header {
-  background: rgba(247, 251, 254, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-.card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px -5px rgba(8, 119, 187, 0.1),
-              0 8px 10px -6px rgba(8, 119, 187, 0.1);
-}
-
-/* Hero — biru langit lembut ala logo Tut Wuri Handayani + pola grid halus */
-.hero-modern {
-  background:
-    radial-gradient(ellipse 70% 60% at 90% 0%, rgba(255, 255, 255, 0.22) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 50% at 0% 100%, rgba(125, 211, 252, 0.30) 0%, transparent 60%),
-    linear-gradient(160deg, #0a6fae 0%, #1590d0 50%, #3cb0e6 100%);
-}
-.bg-grid-white {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, #000 30%, transparent 100%);
-}
-.bg-dots {
-  background-image: radial-gradient(rgba(8, 119, 187, 0.14) 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
 /* Marquee logo mitra */
@@ -274,7 +222,7 @@
 
 /* ── Sonner Toast Overrides ───────────────────────── */
 [data-sonner-toaster] {
-  font-family: 'Inter', sans-serif !important;
+  font-family: var(--font-body) !important;
 }
 
 [data-sonner-toast] {
@@ -294,7 +242,7 @@
 }
 
 [data-sonner-toast][data-type="info"] [data-icon] {
-  color: var(--color-primary, #00288e) !important;
+  color: var(--color-primary, #1d3869) !important;
 }
 
 [data-sonner-toast][data-mounted="true"] {

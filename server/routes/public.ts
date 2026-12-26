@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { prisma } from '../lib/prisma';
 import { withCache, invalidateByPrefix } from '../lib/cache';
+import { ambilKodeDashboard, buatTokenDashboard, wajibAksesDashboard } from '../lib/aksesDashboard';
 
 // Upload bukti laporan potensi (publik, no auth)
 const uploadsBase   = path.dirname(process.env.UPLOAD_PATH || path.join(__dirname, '../../uploads/berita'));
@@ -322,7 +323,6 @@ router.get('/presensi/siswa', async (req, res, next) => {
     if (search) {
       siswaWhere.OR = [
         { nama: { contains: search, mode: 'insensitive' } },
-        { nis: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -345,7 +345,6 @@ router.get('/presensi/siswa', async (req, res, next) => {
             select: {
               id: true,
               nama: true,
-              nis: true,
               kelas: {
                 select: {
                   nama: true,
@@ -361,7 +360,6 @@ router.get('/presensi/siswa', async (req, res, next) => {
     const rows = data.map((p, idx) => ({
       no: skip + idx + 1,
       id: p.id,
-      nis: p.siswa.nis,
       nama: p.siswa.nama,
       kelas: p.siswa.kelas?.nama || '—',
       tanggal: p.tanggal.toISOString(),
@@ -405,6 +403,9 @@ router.get('/kelas', async (_req, res, next) => {
 // Dashboard Kehadiran Publik
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Semua /dashboard/* butuh kode akses, atau login admin/guru
+router.use('/dashboard', wajibAksesDashboard);
+
 router.get('/dashboard/kehadiran', async (req, res, next) => {
   try {
     const { mode, tanggal, dari, sampai, kelasId } = req.query as Record<string, string>;
@@ -427,10 +428,10 @@ router.get('/dashboard/kehadiran', async (req, res, next) => {
 
     const kelasWhere = kelasId ? { kelasId } : {};
 
-    // Ambil semua siswa sesuai filter kelas (termasuk NIS)
+    // Ambil semua siswa sesuai filter kelas (tanpa NIS: NIS adalah username login siswa)
     const siswas = await prisma.siswa.findMany({
       where: kelasWhere,
-      select: { id: true, nama: true, nis: true, kelas: { select: { id: true, nama: true } } },
+      select: { id: true, nama: true, kelas: { select: { id: true, nama: true } } },
       orderBy: { nama: 'asc' },
     });
 
@@ -483,7 +484,7 @@ router.get('/dashboard/kehadiran', async (req, res, next) => {
       const persen = totalHari > 0 ? Math.round((hadir / totalHari) * 1000) / 10 : null;
       const guruPencatat = guruPencatatSet[s.id] ? Array.from(guruPencatatSet[s.id]).join(', ') : null;
       return {
-        siswaId: s.id, nama: s.nama, nis: s.nis,
+        siswaId: s.id, nama: s.nama,
         kelasId: s.kelas.id, kelas: s.kelas.nama,
         hadir, sakit, izin, alfa, totalHari, persen, guruPencatat,
       };
@@ -562,23 +563,26 @@ router.get('/siswa-by-kelas', async (req, res, next) => {
       select: { id: true, nama: true, nis: true },
       orderBy: { nama: 'asc' },
     });
-    res.json(data);
+    // NIS tidak dikirim. Hanya nama kembar yang diberi 3 digit terakhir, supaya laporan tidak salah orang
+    const jumlah = new Map<string, number>();
+    for (const s of data) jumlah.set(s.nama, (jumlah.get(s.nama) || 0) + 1);
+    res.json(data.map(s => ({
+      id: s.id,
+      nama: jumlah.get(s.nama)! > 1 ? `${s.nama} (…${s.nis.slice(-3)})` : s.nama,
+    })));
   } catch (err) { next(err); }
 });
 
-// Cari siswa by nama/NIS untuk form lapor
+// Cari siswa by nama untuk form lapor (tanpa NIS)
 router.get('/siswa-search', async (req, res, next) => {
   try {
     const q = (req.query.q as string || '').trim();
     if (!q || q.length < 2) return res.json([]);
     const data = await prisma.siswa.findMany({
       where: {
-        OR: [
-          { nama: { contains: q } },
-          { nis: { contains: q } },
-        ],
+        nama: { contains: q },
       },
-      select: { id: true, nama: true, nis: true, kelas: { select: { id: true, nama: true } } },
+      select: { id: true, nama: true, kelas: { select: { id: true, nama: true } } },
       take: 10,
       orderBy: { nama: 'asc' },
     });
@@ -671,7 +675,7 @@ router.get('/dashboard/potensi', async (req, res, next) => {
     let rows = siswas.map(s => ({
       siswaId: s.id,
       nama: s.nama,
-      nis: s.nis,
+      ...(res.locals.staf ? { nis: s.nis } : {}), // NIS hanya untuk admin/guru yang login
       kelas: s.kelas.nama,
       totalKebaikan: acc[s.id]?.totalKebaikan || 0,
       totalPelanggaran: acc[s.id]?.totalPelanggaran || 0,
@@ -694,8 +698,13 @@ router.post('/presensi/verify-akses', async (req, res, next) => {
     if (!jenis || !kode) {
       return res.status(400).json({ error: 'Parameter jenis dan kode wajib diisi' });
     }
+    if (jenis === 'dashboard') {
+      const kodeDashboard = await ambilKodeDashboard();
+      if (String(kode).trim() !== kodeDashboard) return res.status(403).json({ error: 'Kode akses salah' });
+      return res.json({ valid: true, token: buatTokenDashboard(kodeDashboard) });
+    }
     if (jenis !== 'guru' && jenis !== 'siswa' && jenis !== 'lapor') {
-      return res.status(400).json({ error: 'Jenis harus guru, siswa, atau lapor' });
+      return res.status(400).json({ error: 'Jenis harus guru, siswa, lapor, atau dashboard' });
     }
 
     const cfg = await prisma.pengaturanPresensi.findFirst();
@@ -829,7 +838,6 @@ router.get('/dashboard/tugas', async (req, res, next) => {
       return {
         siswaId: siswa.id,
         nama: siswa.nama,
-        nis: siswa.nis,
         kelas: siswa.kelas.nama,
         nilai: nilaiPerKolom,
         keterangan: allFilled ? 'Lengkap' : 'Kurang Lengkap',
@@ -914,19 +922,19 @@ router.get('/dashboard/tugas/export-excel', async (req, res, next) => {
     const filtered = filter === 'lengkap' ? rows.filter(r => r.keterangan === 'Lengkap')
       : filter === 'kurang' ? rows.filter(r => r.keterangan === 'Kurang Lengkap') : rows;
 
-    const ExcelJS = await import('exceljs');
+    const { default: ExcelJS } = await import('exceljs');
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet('Rekap Nilai');
 
     // Header row 1: judul kolom
-    const headerRow = ['No', 'Nama Siswa', 'NIS', 'Kelas', ...columns.map(c => c.judul), 'Keterangan'];
+    const headerRow = ['No', 'Nama Siswa', 'Kelas', ...columns.map(c => c.judul), 'Keterangan'];
     ws.addRow(headerRow);
     // Header row 2: jenis • materi | guru
-    const subRow = ['', '', '', '', ...columns.map(c => `${c.jenis}${c.materi ? ' • ' + c.materi : ''} | ${c.guruNama}`), ''];
+    const subRow = ['', '', '', ...columns.map(c => `${c.jenis}${c.materi ? ' • ' + c.materi : ''} | ${c.guruNama}`), ''];
     ws.addRow(subRow);
 
     filtered.forEach((row, i) => {
-      ws.addRow([i + 1, row.siswa.nama, row.siswa.nis, row.siswa.kelas.nama, ...columns.map(c => row.nilaiPerKolom[c.colKey] ?? ''), row.keterangan]);
+      ws.addRow([i + 1, row.siswa.nama, row.siswa.kelas.nama, ...columns.map(c => row.nilaiPerKolom[c.colKey] ?? ''), row.keterangan]);
     });
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  CalendarCheck, Users, AlertTriangle, Clock, CheckCircle,
-  RefreshCw, ChevronDown, Home, ShieldCheck, ClipboardList,
-  Search,
+  CalendarCheck, Users, AlertTriangle, Clock, CheckCircle, RefreshCw,
+  ChevronDown, Search,
 } from 'lucide-react';
 import api from '../../lib/api';
-import { useSiteConfig } from '../../hooks/useSiteConfig';
-import SiteFooter from '../../components/SiteFooter';
+import { ErrorState } from '../../components/ui/ErrorState';
+import DashboardPublikLayout, { KARTU, KOLOM, LABEL, TOMBOL, KartuAngka } from './DashboardPublikLayout';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -24,7 +22,6 @@ interface SummaryData {
 interface KehadiranRow {
   siswaId: string;
   nama: string;
-  nis: string;
   kelasId: string;
   kelas: string;
   hadir: number;
@@ -43,21 +40,19 @@ interface KelasSummary {
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-const today = () => new Date().toISOString().slice(0, 10);
+// Tanggal lokal (YYYY-MM-DD); toISOString() memakai UTC sehingga pagi hari masih terbaca kemarin
+const today = () => new Date().toLocaleDateString('sv-SE');
 
 const pctColor = (pct: number | null) => {
-  if (pct === null) return 'text-on-surface-variant';
-  if (pct >= 90) return 'text-green-600';
-  if (pct >= 75) return 'text-yellow-600';
-  return 'text-red-600';
+  if (pct === null) return 'text-ink/60';
+  if (pct >= 90) return 'text-green-700';
+  if (pct >= 75) return 'text-amber-700';
+  return 'text-red-700';
 };
 
 // ── Komponen utama ─────────────────────────────────────────────────────────────
 
 export default function DashboardKehadiran() {
-  const cfg        = useSiteConfig();
-  const schoolName = cfg.namaSekolah || 'Portal Sekolah';
-
   const [mode, setMode]         = useState<FilterMode>('hari');
   const [tanggal, setTanggal]   = useState(today());
   const [dari, setDari]         = useState('');
@@ -69,6 +64,7 @@ export default function DashboardKehadiran() {
   const [rows, setRows]         = useState<KehadiranRow[]>([]);
   const [kelasList, setKelasList] = useState<KelasSummary[]>([]);
   const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState('');
   const [lastFetch, setLastFetch] = useState('');
 
   // Ambil daftar kelas untuk filter
@@ -80,6 +76,7 @@ export default function DashboardKehadiran() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const params = new URLSearchParams({ mode });
       if (mode === 'hari')    params.set('tanggal', tanggal);
@@ -90,7 +87,8 @@ export default function DashboardKehadiran() {
       setSummary(r.summary);
       setRows(r.rows || []);
       setLastFetch(new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
-    } catch {
+    } catch (err: any) {
+      setError(err?.message || 'Gagal memuat data kehadiran');
       setSummary(null);
       setRows([]);
     } finally {
@@ -111,50 +109,22 @@ export default function DashboardKehadiran() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col">
-
-      {/* ── Navbar mini ── */}
-      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-outline-variant/30 shadow-sm">
-        <div className="max-w-screen-xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {cfg.logoUrl && <img src={cfg.logoUrl} alt={schoolName} className="w-7 h-7 rounded-lg object-contain" />}
-            <span className="font-bold text-primary text-sm hidden sm:block">{schoolName}</span>
-            <span className="text-outline-variant hidden sm:block">|</span>
-            <span className="font-semibold text-on-surface flex items-center gap-1.5 text-sm">
-              <CalendarCheck className="w-4 h-4 text-primary" />
-              Dashboard Kehadiran
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Link to="/" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <Home className="w-4 h-4" /> Beranda
-            </Link>
-            <span className="text-outline-variant">|</span>
-            <Link to="/dashboard-publik/potensi" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <ShieldCheck className="w-4 h-4" /> Potensi
-            </Link>
-            <span className="text-outline-variant">|</span>
-            <Link to="/dashboard-publik/tugas" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <ClipboardList className="w-4 h-4" /> Tugas
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-screen-xl mx-auto w-full px-4 md:px-8 py-6 space-y-5">
-
+    <DashboardPublikLayout
+      title="Dashboard Kehadiran"
+      desc="Rekap hadir, sakit, izin, dan alfa siswa per hari, rentang tanggal, atau keseluruhan."
+    >
         {/* ── Filter Bar ── */}
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 space-y-4">
+        <div className={`${KARTU} p-5 space-y-4`}>
           {/* Mode selector */}
           <div className="flex flex-wrap gap-2">
             {(['hari', 'rentang', 'semua'] as FilterMode[]).map(m => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                   mode === m
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                    ? 'bg-navy-700 text-white'
+                    : 'bg-bone-100 text-ink/70 hover:bg-navy-50 hover:text-navy-700'
                 }`}
               >
                 {m === 'hari' ? 'Hari Ini' : m === 'rentang' ? 'Rentang Tanggal' : 'Semua Data'}
@@ -165,53 +135,53 @@ export default function DashboardKehadiran() {
           <div className="flex flex-wrap gap-3 items-end">
             {/* Input tanggal sesuai mode */}
             {mode === 'hari' && (
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-on-surface-variant">Tanggal</label>
+              <div className="min-w-0">
+                <label className={LABEL}>Tanggal</label>
                 <input
                   type="date"
                   value={tanggal}
                   onChange={e => setTanggal(e.target.value)}
-                  className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface"
+                  className={KOLOM}
                 />
               </div>
             )}
             {mode === 'rentang' && (
               <>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-on-surface-variant">Dari</label>
+                <div className="min-w-0">
+                  <label className={LABEL}>Dari</label>
                   <input type="date" value={dari} onChange={e => setDari(e.target.value)}
-                    className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                    className={KOLOM} />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-on-surface-variant">Sampai</label>
+                <div className="min-w-0">
+                  <label className={LABEL}>Sampai</label>
                   <input type="date" value={sampai} onChange={e => setSampai(e.target.value)}
-                    className="px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                    className={KOLOM} />
                 </div>
               </>
             )}
 
             {/* Filter kelas */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-on-surface-variant">Kelas</label>
+            <div className="min-w-0">
+              <label className={LABEL}>Kelas</label>
               <div className="relative">
                 <select
                   value={kelasId}
                   onChange={e => setKelasId(e.target.value)}
-                  className="pl-3 pr-8 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none"
+                  className={`${KOLOM} appearance-none !pr-9`}
                 >
                   <option value="">Semua Kelas</option>
                   {kelasList.map(k => (
                     <option key={k.id} value={k.id}>{k.nama}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
 
             <button
               onClick={fetchData}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className={TOMBOL}
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               {loading ? 'Memuat...' : 'Tampilkan'}
@@ -221,56 +191,48 @@ export default function DashboardKehadiran() {
 
         {/* ── Summary Cards ── */}
         {summary && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {[
-              { label: 'Total Siswa', value: summary.totalSiswa, icon: Users,          color: 'bg-blue-50 text-blue-600' },
-              { label: 'Hadir',       value: summary.hadir,      icon: CheckCircle,     color: 'bg-green-50 text-green-600' },
-              { label: 'Sakit',       value: summary.sakit,      icon: AlertTriangle,   color: 'bg-yellow-50 text-yellow-600' },
-              { label: 'Izin',        value: summary.izin,       icon: Clock,           color: 'bg-blue-50 text-blue-600' },
-              { label: 'Alfa',        value: summary.alfa,       icon: AlertTriangle,   color: 'bg-red-50 text-red-600' },
-            ].map(({ label, value, icon: Icon, color }) => (
-              <div key={label} className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-on-surface">{value}</p>
-                  <p className="text-xs text-on-surface-variant">{label}</p>
-                </div>
-              </div>
-            ))}
+              { label: 'Total Siswa', value: summary.totalSiswa, icon: Users,          warna: 'bg-navy-50 text-navy-700' },
+              { label: 'Hadir',       value: summary.hadir,      icon: CheckCircle,     warna: 'bg-green-50 text-green-700' },
+              { label: 'Sakit',       value: summary.sakit,      icon: AlertTriangle,   warna: 'bg-amber-50 text-amber-700' },
+              { label: 'Izin',        value: summary.izin,       icon: Clock,           warna: 'bg-sky-50 text-sky-700' },
+              { label: 'Alfa',        value: summary.alfa,       icon: AlertTriangle,   warna: 'bg-red-50 text-red-700' },
+            ].map(k => <KartuAngka key={k.label} {...k} />)}
           </div>
         )}
 
         {/* ── Tabel ── */}
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
+        <div className={`${KARTU} overflow-hidden`}>
           {/* Header tabel */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-outline-variant/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-bone-200">
             <div>
-              <h2 className="font-bold text-on-surface text-base">Rekap Kehadiran Siswa</h2>
-              <p className="text-xs text-on-surface-variant mt-0.5">{modeLabel[mode]}{lastFetch && ` · Diperbarui ${lastFetch}`}</p>
+              <h2 className="font-display text-lg font-bold text-ink">Rekap Kehadiran Siswa</h2>
+              <p className="text-xs text-ink/60 mt-0.5">{modeLabel[mode]}{lastFetch && ` · Diperbarui ${lastFetch}`}</p>
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60" />
                 <input
                   type="text"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Cari nama / kelas..."
-                  className="pl-9 pr-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface w-48"
+                  className={`${KOLOM} !pl-9`}
                 />
               </div>
             </div>
           </div>
 
           {loading ? (
-            <div className="py-16 flex flex-col items-center gap-3 text-on-surface-variant">
+            <div className="py-16 flex flex-col items-center gap-3 text-ink/60">
               <RefreshCw className="w-7 h-7 animate-spin" />
               <p className="text-sm">Memuat data kehadiran...</p>
             </div>
+          ) : error ? (
+            <ErrorState message={error} onRetry={fetchData} />
           ) : filteredRows.length === 0 ? (
-            <div className="py-16 flex flex-col items-center gap-3 text-on-surface-variant">
+            <div className="py-16 flex flex-col items-center gap-3 text-ink/60">
               <CalendarCheck className="w-10 h-10 opacity-30" />
               <p className="text-sm font-medium">Belum ada data kehadiran</p>
               <p className="text-xs">Coba ubah filter atau pastikan data absensi sudah diinput</p>
@@ -279,7 +241,7 @@ export default function DashboardKehadiran() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-container/50 text-on-surface-variant text-xs font-semibold uppercase tracking-wide">
+                  <tr className="bg-bone-100 text-ink/60 text-xs font-semibold uppercase tracking-wide">
                     <th className="px-4 py-3 text-left w-10">No</th>
                     <th className="px-4 py-3 text-left">Nama Siswa</th>
                     <th className="px-4 py-3 text-left">Kelas</th>
@@ -291,31 +253,30 @@ export default function DashboardKehadiran() {
                     <th className="px-4 py-3 text-center">% Kehadiran</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/30">
+                <tbody className="divide-y divide-bone-200">
                   {filteredRows.map((row, idx) => (
-                    <tr key={row.siswaId} className="hover:bg-surface-container/40 transition-colors">
-                      <td className="px-4 py-3 text-on-surface-variant text-xs">{idx + 1}</td>
+                    <tr key={row.siswaId} className="hover:bg-bone-50 transition-colors">
+                      <td className="px-4 py-3 text-ink/60 text-xs">{idx + 1}</td>
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-on-surface">{row.nama}</p>
-                        <p className="text-xs text-on-surface-variant">{row.nis}</p>
+                        <p className="font-semibold text-ink">{row.nama}</p>
                         {row.guruPencatat && (
-                          <p className="text-[10px] text-on-surface-variant/60 mt-0.5">Dicatat: {row.guruPencatat}</p>
+                          <p className="text-xs text-ink/60 mt-0.5">Dicatat: {row.guruPencatat}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-on-surface-variant">{row.kelas}</td>
+                      <td className="px-4 py-3 text-ink/60">{row.kelas}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className="font-semibold text-green-600">{row.hadir}</span>
+                        <span className="font-semibold text-green-700">{row.hadir}</span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`font-semibold ${row.sakit > 0 ? 'text-yellow-600' : 'text-on-surface-variant'}`}>{row.sakit}</span>
+                        <span className={`font-semibold ${row.sakit > 0 ? 'text-amber-700' : 'text-ink/60'}`}>{row.sakit}</span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`font-semibold ${row.izin > 0 ? 'text-blue-600' : 'text-on-surface-variant'}`}>{row.izin}</span>
+                        <span className={`font-semibold ${row.izin > 0 ? 'text-sky-700' : 'text-ink/60'}`}>{row.izin}</span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`font-semibold ${row.alfa > 0 ? 'text-red-600' : 'text-on-surface-variant'}`}>{row.alfa}</span>
+                        <span className={`font-semibold ${row.alfa > 0 ? 'text-red-700' : 'text-ink/60'}`}>{row.alfa}</span>
                       </td>
-                      <td className="px-4 py-3 text-center text-on-surface font-medium">{row.totalHari}</td>
+                      <td className="px-4 py-3 text-center text-ink font-medium">{row.totalHari}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={`font-bold text-base ${pctColor(row.persen)}`}>
                           {row.persen !== null ? `${row.persen}%` : '—'}
@@ -329,14 +290,11 @@ export default function DashboardKehadiran() {
           )}
 
           {filteredRows.length > 0 && (
-            <div className="px-5 py-3 border-t border-outline-variant/30 text-xs text-on-surface-variant">
+            <div className="px-5 py-3 border-t border-bone-200 text-xs text-ink/60">
               Menampilkan {filteredRows.length} siswa
             </div>
           )}
         </div>
-      </main>
-
-      <SiteFooter />
-    </div>
+    </DashboardPublikLayout>
   );
 }

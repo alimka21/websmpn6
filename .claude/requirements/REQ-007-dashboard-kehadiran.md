@@ -16,7 +16,7 @@ Dashboard publik yang dapat diakses dari navbar landing page untuk memantau reka
 
 | # | Keputusan | Jawaban |
 |---|-----------|---------|
-| 1 | Akses dashboard | **Publik** — langsung diakses tanpa kode akses |
+| 1 | Akses dashboard | **Kode akses** (6 karakter, diatur admin). Lihat bagian Kode Akses |
 | 2 | Lokasi input absensi | **Dua tempat** — dashboard guru (Input Absensi) DAN PresensiAdmin (tab baru) |
 | 3 | Perhitungan % kehadiran | Berdasarkan total hari yang tercatat, bukan kalender akademik |
 
@@ -31,7 +31,16 @@ Tambah item **"Dashboard"** di navbar landing page (desktop & mobile) dengan dro
 - **Dashboard Potensi** → `/dashboard-publik/potensi`
 - **Dashboard Tugas** → `/dashboard-publik/tugas`
 
-**Akses:** Publik — langsung dapat diakses tanpa login dan tanpa kode akses.
+**Akses:** tanpa login, tetapi wajib kode akses.
+
+### Kode Akses Dashboard Publik (berlaku untuk REQ-007, REQ-008, REQ-009)
+- Semua `/api/dashboard/*` diperiksa di server (`server/lib/aksesDashboard.ts`), termasuk export Excel.
+- `POST /api/presensi/verify-akses` dengan `jenis: 'dashboard'` memberi token 8 jam, dikirim lewat header `X-Akses-Dashboard`. Token hangus begitu kode diganti.
+- Admin dan guru yang login tidak perlu kode. Siswa yang login tetap perlu.
+- Percobaan salah dibatasi 30 kali per 15 menit per IP.
+- Kode disimpan di tabel `AksesDashboard`. Bila tabel atau isinya belum ada, dipakai kode bawaan di `server/lib/aksesDashboard.ts`.
+- Mengganti kode butuh migrasi `20261226000000_akses_dashboard` (di produksi dijalankan manual lewat phpMyAdmin).
+- NIS adalah username login siswa, jadi tidak dikirim ke dashboard publik maupun export-nya. Pengecualian: `/api/dashboard/potensi` mengirim NIS bila yang meminta admin/guru yang login.
 
 ### FR-007.2: Halaman Dashboard Kehadiran
 

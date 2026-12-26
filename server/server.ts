@@ -314,6 +314,19 @@ const generalLimiter = rateLimit({
 });
 app.use("/api", generalLimiter);
 
+// Kode akses dashboard hanya 6 karakter: batasi percobaan yang SALAH per IP.
+// Kode kiosk & lapor tidak ikut, supaya presensi tidak terkunci karena siswa salah ketik di sini.
+app.use("/api/presensi/verify-akses", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { error: "Terlalu banyak percobaan kode. Coba lagi dalam 15 menit." },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  skip: (req) => req.body?.jenis !== "dashboard",
+  keyGenerator: (req) => ipKeyGenerator(req.ip || '0.0.0.0'),
+}));
+
 // Sesi ujian — bucket per-user terpisah supaya auto-save intensif
 // (debounce 500ms = max 2 req/s/siswa) tidak menggerus quota endpoint lain.
 // Double-limit dengan generalLimiter: traffic /sesi tidak makan jatah 200/min

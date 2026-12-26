@@ -68,6 +68,7 @@ export const ModelName = {
   PresensiSiswa: 'PresensiSiswa',
   AbsensiSiswa: 'AbsensiSiswa',
   PengaturanPresensi: 'PengaturanPresensi',
+  AksesDashboard: 'AksesDashboard',
   JenisKebaikan: 'JenisKebaikan',
   JenisPelanggaran: 'JenisPelanggaran',
   LaporanPotensi: 'LaporanPotensi',
@@ -342,6 +343,15 @@ export const PengaturanPresensiScalarFieldEnum = {
 } as const
 
 export type PengaturanPresensiScalarFieldEnum = (typeof PengaturanPresensiScalarFieldEnum)[keyof typeof PengaturanPresensiScalarFieldEnum]
+
+
+export const AksesDashboardScalarFieldEnum = {
+  id: 'id',
+  kode: 'kode',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AksesDashboardScalarFieldEnum = (typeof AksesDashboardScalarFieldEnum)[keyof typeof AksesDashboardScalarFieldEnum]
 
 
 export const JenisKebaikanScalarFieldEnum = {
@@ -762,6 +772,13 @@ export const PengaturanPresensiOrderByRelevanceFieldEnum = {
 } as const
 
 export type PengaturanPresensiOrderByRelevanceFieldEnum = (typeof PengaturanPresensiOrderByRelevanceFieldEnum)[keyof typeof PengaturanPresensiOrderByRelevanceFieldEnum]
+
+
+export const AksesDashboardOrderByRelevanceFieldEnum = {
+  kode: 'kode'
+} as const
+
+export type AksesDashboardOrderByRelevanceFieldEnum = (typeof AksesDashboardOrderByRelevanceFieldEnum)[keyof typeof AksesDashboardOrderByRelevanceFieldEnum]
 
 
 export const JenisKebaikanOrderByRelevanceFieldEnum = {

@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  ClipboardList, Download, Home, CalendarCheck, ShieldCheck,
-  Loader2, RefreshCw, Search, AlertCircle, ChevronDown,
+  ClipboardList, Download, Loader2, RefreshCw, Search, ChevronDown,
 } from 'lucide-react';
 import api from '../../lib/api';
-import { useSiteConfig } from '../../hooks/useSiteConfig';
-import SiteFooter from '../../components/SiteFooter';
+import { toast } from 'sonner';
+import { ErrorState } from '../../components/ui/ErrorState';
+import DashboardPublikLayout, { KARTU, KOLOM, LABEL } from './DashboardPublikLayout';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -18,7 +17,7 @@ interface ColMeta {
 }
 
 interface RowData {
-  siswaId: string; nama: string; nis: string; kelas: string;
+  siswaId: string; nama: string; kelas: string;
   nilai: Record<string, number | null>;
   keterangan: 'Lengkap' | 'Kurang Lengkap';
 }
@@ -26,7 +25,7 @@ interface RowData {
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 function nilaiColor(n: number | null): string {
-  if (n === null) return 'text-on-surface-variant';
+  if (n === null) return 'text-ink/60';
   if (n >= 75)   return 'text-green-700 font-bold';
   if (n >= 60)   return 'text-amber-700 font-bold';
   return 'text-red-700 font-bold';
@@ -35,9 +34,6 @@ function nilaiColor(n: number | null): string {
 // ── Komponen ───────────────────────────────────────────────────────────────────
 
 export default function DashboardTugas() {
-  const cfg        = useSiteConfig();
-  const schoolName = cfg.namaSekolah || 'Portal Sekolah';
-
   const [kelasList, setKelasList]         = useState<KelasMeta[]>([]);
   const [mapelList, setMapelList]         = useState<string[]>([]);
   const [columns, setColumns]             = useState<ColMeta[]>([]);
@@ -81,7 +77,7 @@ export default function DashboardTugas() {
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const displayed = rows.filter(r =>
-    !search || r.nama.toLowerCase().includes(search.toLowerCase()) || r.nis.includes(search)
+    !search || r.nama.toLowerCase().includes(search.toLowerCase())
   );
 
   const handleExportExcel = async () => {
@@ -96,103 +92,76 @@ export default function DashboardTugas() {
       const a = document.createElement('a'); a.href = url;
       a.download = `rekap-nilai-${kelasList.find(k => k.id === kelasId)?.nama || 'kelas'}.xlsx`;
       a.click(); URL.revokeObjectURL(url);
-    } catch { /* toast dari caller */ }
+    } catch (err: any) { toast.error(err?.message || 'Gagal mengunduh Excel'); }
     finally { setExporting(false); }
   };
 
   const totalLengkap = rows.filter(r => r.keterangan === 'Lengkap').length;
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col">
-
-      {/* ── Navbar ── */}
-      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-outline-variant/30 shadow-sm">
-        <div className="max-w-screen-xl mx-auto px-4 md:px-8 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {cfg.logoUrl && <img src={cfg.logoUrl} alt={schoolName} className="w-7 h-7 rounded-lg object-contain" />}
-            <span className="font-bold text-primary text-sm hidden sm:block">{schoolName}</span>
-            <span className="text-outline-variant hidden sm:block">|</span>
-            <span className="font-semibold text-on-surface flex items-center gap-1.5 text-sm">
-              <ClipboardList className="w-4 h-4 text-primary" /> Dashboard Tugas & Nilai
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Link to="/" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <Home className="w-4 h-4" /> Beranda
-            </Link>
-            <span className="text-outline-variant">|</span>
-            <Link to="/dashboard-publik/kehadiran" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <CalendarCheck className="w-4 h-4" /> Kehadiran
-            </Link>
-            <span className="text-outline-variant">|</span>
-            <Link to="/dashboard-publik/potensi" className="flex items-center gap-1.5 text-on-surface-variant hover:text-primary transition-colors font-medium">
-              <ShieldCheck className="w-4 h-4" /> Potensi
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-screen-xl mx-auto w-full px-4 md:px-8 py-6 space-y-5">
-
+    <DashboardPublikLayout
+      title="Dashboard Tugas & Nilai"
+      desc="Rekap nilai ujian dan tugas siswa per kelas dan mata pelajaran."
+    >
         {/* ── Filter ── */}
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 space-y-4">
+        <div className={`${KARTU} p-5 space-y-4`}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-on-surface-variant">Kelas <span className="text-error">*</span></label>
+            <div className="min-w-0">
+              <label className={LABEL}>Kelas <span className="text-error">*</span></label>
               <div className="relative">
                 <select value={kelasId} onChange={e => setKelasId(e.target.value)}
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
+                  className={`${KOLOM} appearance-none`}>
                   <option value="">-- Pilih Kelas --</option>
                   {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-on-surface-variant">Mata Pelajaran</label>
+            <div className="min-w-0">
+              <label className={LABEL}>Mata Pelajaran</label>
               <div className="relative">
                 <select value={mataPelajaran} onChange={e => setMataPelajaran(e.target.value)}
                   disabled={!kelasId}
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none disabled:opacity-50">
+                  className={`${KOLOM} appearance-none`}>
                   <option value="">Semua Mapel</option>
                   {mapelList.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-on-surface-variant">Tampilkan</label>
+            <div className="min-w-0">
+              <label className={LABEL}>Tampilkan</label>
               <div className="relative">
                 <select value={filter} onChange={e => setFilter(e.target.value as any)}
-                  className="w-full px-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
+                  className={`${KOLOM} appearance-none`}>
                   <option value="semua">Semua Siswa</option>
                   <option value="lengkap">Lengkap</option>
                   <option value="kurang">Kurang Lengkap</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-on-surface-variant">Cari Siswa</label>
+            <div className="min-w-0">
+              <label className={LABEL}>Cari Siswa</label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60" />
                 <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-                  placeholder="Nama / NIS..."
-                  className="w-full pl-9 pr-3 py-2 border border-outline-variant rounded-xl text-sm focus:border-primary outline-none bg-surface" />
+                  placeholder="Nama siswa..."
+                  className={`${KOLOM} !pl-9`} />
               </div>
             </div>
           </div>
 
           {kelasId && rows.length > 0 && (
-            <div className="flex items-center justify-between pt-1">
-              <p className="text-xs text-on-surface-variant">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-ink/60">
                 {totalLengkap} dari {rows.length} siswa lengkap
-                <span className="ml-2 inline-block w-20 h-1.5 bg-surface-container rounded-full overflow-hidden">
-                  <span className="block h-full bg-primary rounded-full" style={{ width: `${Math.round(totalLengkap / rows.length * 100)}%` }} />
+                <span className="ml-2 inline-block w-20 h-1.5 bg-bone-100 rounded-full overflow-hidden">
+                  <span className="block h-full bg-navy-700 rounded-full" style={{ width: `${Math.round(totalLengkap / rows.length * 100)}%` }} />
                 </span>
               </p>
               <button onClick={handleExportExcel} disabled={exporting}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-semibold hover:bg-green-700 disabled:opacity-50 transition-colors">
+                className="flex items-center gap-2 px-4 py-2 bg-green-700 text-white rounded-full text-sm font-semibold hover:bg-green-800 disabled:opacity-50 transition-colors">
                 {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 Export Excel
               </button>
@@ -202,16 +171,16 @@ export default function DashboardTugas() {
 
         {/* ── Belum pilih kelas ── */}
         {!kelasId && (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-on-surface-variant">
+          <div className={`${KARTU} flex flex-col items-center justify-center gap-3 px-6 py-20 text-center text-ink/60`}>
             <ClipboardList className="w-12 h-12 opacity-30" />
             <p className="font-medium">Pilih kelas untuk melihat data nilai</p>
-            <p className="text-sm opacity-70">Data nilai ujian dan tugas akan muncul setelah kelas dipilih</p>
+            <p className="text-sm">Data nilai ujian dan tugas akan muncul setelah kelas dipilih</p>
           </div>
         )}
 
         {/* ── Loading ── */}
         {kelasId && loading && (
-          <div className="flex items-center justify-center py-20 gap-3 text-on-surface-variant">
+          <div className={`${KARTU} flex items-center justify-center gap-3 py-20 text-ink/60`}>
             <Loader2 className="w-5 h-5 animate-spin" />
             <span className="text-sm">Memuat data...</span>
           </div>
@@ -219,66 +188,61 @@ export default function DashboardTugas() {
 
         {/* ── Error ── */}
         {kelasId && !loading && error && (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <AlertCircle className="w-10 h-10 text-error opacity-50" />
-            <p className="text-sm text-error">{error}</p>
-            <button onClick={fetchData} className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors">
-              Muat Ulang
-            </button>
-          </div>
+          <div className={KARTU}><ErrorState message={error} onRetry={fetchData} /></div>
         )}
 
         {/* ── Empty ── */}
         {kelasId && !loading && !error && columns.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-on-surface-variant">
+          <div className={`${KARTU} flex flex-col items-center justify-center gap-3 px-6 py-20 text-center text-ink/60`}>
             <ClipboardList className="w-10 h-10 opacity-30" />
             <p className="text-sm font-medium">Belum ada data nilai untuk kelas ini</p>
-            <p className="text-xs opacity-70">Guru perlu mengaktifkan "Masukkan ke Dashboard" pada ujian, atau menambah kolom nilai manual</p>
+            <p className="text-xs">Guru perlu mengaktifkan "Masukkan ke Dashboard" pada ujian, atau menambah kolom nilai manual</p>
           </div>
         )}
 
         {/* ── Tabel ── */}
         {kelasId && !loading && !error && columns.length > 0 && (
-          <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-outline-variant/30">
-              <h3 className="font-bold text-on-surface text-sm flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-primary" />
+          <div className={`${KARTU} overflow-hidden`}>
+            <div className="flex items-center justify-between px-5 py-3 border-b border-bone-200">
+              <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-navy-700" />
                 Rekap Nilai
                 {displayed.length !== rows.length && (
-                  <span className="ml-1 text-on-surface-variant font-normal text-xs">({displayed.length}/{rows.length})</span>
+                  <span className="ml-1 text-ink/60 font-normal text-xs">({displayed.length}/{rows.length})</span>
                 )}
               </h3>
               <button onClick={fetchData} disabled={loading}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-50" title="Muat ulang">
+                className="p-1.5 rounded-lg text-ink/60 hover:bg-bone-100 transition-colors disabled:opacity-50" title="Muat ulang">
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   {/* Row 1 — judul kolom */}
-                  <tr className="bg-surface-container">
-                    <th className="px-4 py-2.5 text-left text-xs font-bold text-on-surface-variant uppercase tracking-wider sticky left-0 bg-surface-container z-10 min-w-[40px]">No</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-bold text-on-surface-variant uppercase tracking-wider sticky left-10 bg-surface-container z-10 min-w-[160px]">Nama Siswa</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-bold text-on-surface-variant uppercase tracking-wider min-w-[80px]">Kelas</th>
+                  <tr className="bg-bone-100">
+                    <th className="px-4 py-2.5 text-left text-xs font-bold text-ink/60 uppercase tracking-wider sticky left-0 bg-bone-100 z-10 min-w-[40px]">No</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-bold text-ink/60 uppercase tracking-wider sticky left-10 bg-bone-100 z-10 min-w-[160px]">Nama Siswa</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-bold text-ink/60 uppercase tracking-wider min-w-[80px]">Kelas</th>
                     {columns.map(col => (
-                      <th key={col.colKey} className="px-3 py-2.5 text-center min-w-[110px] border-l border-outline-variant/20">
-                        <div className="font-bold text-on-surface text-xs leading-tight">{col.judul}</div>
-                        <div className={`text-[10px] mt-0.5 font-semibold ${col.sumber === 'ujian' ? 'text-primary' : 'text-purple-600'}`}>
+                      <th key={col.colKey} className="px-3 py-2.5 text-center min-w-[110px] border-l border-bone-200">
+                        <div className="font-bold text-ink text-xs leading-tight">{col.judul}</div>
+                        <div className={`text-xs mt-0.5 font-semibold ${col.sumber === 'ujian' ? 'text-navy-700' : 'text-ink/60'}`}>
                           {col.sumber === 'ujian' ? '◉ Ujian' : '◎ Manual'}
                         </div>
-                        <div className="text-[10px] text-on-surface-variant/60 mt-0.5 font-normal">{col.guruNama}</div>
+                        <div className="text-xs text-ink/60 mt-0.5 font-normal">{col.guruNama}</div>
                       </th>
                     ))}
-                    <th className="px-4 py-2.5 text-center text-xs font-bold text-on-surface-variant uppercase tracking-wider min-w-[110px]">Keterangan</th>
+                    <th className="px-4 py-2.5 text-center text-xs font-bold text-ink/60 uppercase tracking-wider min-w-[110px]">Keterangan</th>
                   </tr>
                   {/* Row 2 — sub-header (jenis • materi) */}
-                  <tr className="bg-surface-container/60 border-b border-outline-variant/30">
-                    <td colSpan={3} />
+                  <tr className="bg-bone-50 border-b border-bone-200">
+                    <td colSpan={2} className="sticky left-0 z-10 bg-bone-50" />
+                    <td />
                     {columns.map(col => (
-                      <td key={col.colKey} className="px-3 py-1.5 text-center border-l border-outline-variant/20">
-                        <span className="text-[10px] text-on-surface-variant font-medium">
+                      <td key={col.colKey} className="px-3 py-1.5 text-center border-l border-bone-200">
+                        <span className="text-xs text-ink/60 font-medium">
                           {col.jenis}{col.materi ? ` • ${col.materi}` : ''}
                         </span>
                       </td>
@@ -286,22 +250,21 @@ export default function DashboardTugas() {
                     <td />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/30">
+                <tbody className="divide-y divide-bone-200">
                   {displayed.map((row, i) => (
                     <tr key={row.siswaId}
-                      className={`hover:bg-surface-container/40 transition-colors ${row.keterangan === 'Kurang Lengkap' ? 'bg-amber-50/40' : ''}`}>
-                      <td className="px-4 py-3 text-on-surface-variant text-sm sticky left-0 bg-inherit z-10">{i + 1}</td>
+                      className={`transition-colors hover:bg-bone-100 ${row.keterangan === 'Kurang Lengkap' ? 'bg-amber-50' : 'bg-white'}`}>
+                      <td className="px-4 py-3 text-ink/60 text-sm sticky left-0 bg-inherit z-10">{i + 1}</td>
                       <td className="px-4 py-3 sticky left-10 bg-inherit z-10">
-                        <p className="font-semibold text-on-surface text-sm">{row.nama}</p>
-                        <p className="text-xs text-on-surface-variant">{row.nis}</p>
+                        <p className="font-semibold text-ink text-sm">{row.nama}</p>
                       </td>
-                      <td className="px-4 py-3 text-on-surface-variant text-sm">{row.kelas}</td>
+                      <td className="px-4 py-3 text-ink/60 text-sm">{row.kelas}</td>
                       {columns.map(col => {
                         const v = row.nilai[col.colKey];
                         return (
-                          <td key={col.colKey} className="px-3 py-3 text-center border-l border-outline-variant/20">
+                          <td key={col.colKey} className="px-3 py-3 text-center border-l border-bone-200">
                             <span className={`text-sm ${nilaiColor(v)}`}>
-                              {v === null ? <span className="text-on-surface-variant opacity-40">—</span> : v}
+                              {v === null ? <span className="text-ink/60 opacity-40">—</span> : v}
                             </span>
                           </td>
                         );
@@ -319,9 +282,6 @@ export default function DashboardTugas() {
             </div>
           </div>
         )}
-      </main>
-
-      <SiteFooter />
-    </div>
+    </DashboardPublikLayout>
   );
 }

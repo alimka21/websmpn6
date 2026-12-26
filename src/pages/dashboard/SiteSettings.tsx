@@ -308,6 +308,7 @@ export default function SiteSettings() {
       const payload: Record<string, any> = { ...config };
       delete payload.id;
       delete payload.updatedAt;
+      delete payload.heroImageUrl; // tidak dipakai lagi di tampilan; nilai lama di database dibiarkan
 
       // ── Workaround Hostinger anti-bot interstitial ("Just a moment...") ──
       // Trigger saat body PATCH besar (base64 image puluhan KB) atau pola
@@ -320,7 +321,7 @@ export default function SiteSettings() {
       //    deteksi pola.
       // 3. Header X-Requested-With: XMLHttpRequest sudah di-set global
       //    di api.ts — anti-bot biasanya exempt AJAX-style request.
-      const HEAVY_FIELDS = ['logoUrl', 'faviconUrl', 'heroImageUrl', 'profilImageUrl', 'kepsekFotoUrl'];
+      const HEAVY_FIELDS = ['logoUrl', 'faviconUrl', 'profilImageUrl', 'kepsekFotoUrl'];
       const heavy: Record<string, any> = {};
       for (const k of HEAVY_FIELDS) {
         if (payload[k] !== undefined) {
@@ -411,7 +412,7 @@ export default function SiteSettings() {
         <TextAreaField label="Deskripsi Singkat" value={get('deskripsi')} onChange={v => set('deskripsi', v)} placeholder="Penjelasan ringkas, tampil di hero subtitle dan footer" rows={3} />
       </Section>
 
-      <Section icon={ImageIcon} title="Logo, Favicon & Hero" description="Branding di navbar, tab browser, dan gambar besar di hero landing.">
+      <Section icon={ImageIcon} title="Logo, Favicon & Hero" description="Logo di header, ikon tab browser, dan teks hero di halaman depan.">
         <div className="grid sm:grid-cols-2 gap-6">
           <ImageField
             label="Logo" hint="Tampil di navbar & footer. Disarankan PNG transparan."
@@ -426,34 +427,28 @@ export default function SiteSettings() {
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <TextField
-            label="Badge Label (teks kecil berkedip di atas judul)"
+            label="Badge Label (teks kecil di atas judul)"
             value={get('heroBadge')} onChange={v => set('heroBadge', v)}
             placeholder="Contoh: SMK NEGERI AYAMARU"
           />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <TextField
-            label="Judul Utama Hero"
+            label="Judul Utama Hero (kosong = nama sekolah)"
             value={get('heroTitle')} onChange={v => set('heroTitle', v)}
             placeholder="Portal Akademik"
           />
           <TextField
-            label="Subtitle Hero (aksen warna amber)"
+            label="Subtitle Hero (kosong = tagline sekolah)"
             value={get('heroSubtitle')} onChange={v => set('heroSubtitle', v)}
             placeholder="Digital Masa Depan"
           />
         </div>
-        <ImageField
-          label="Gambar Hero (Banner Atas Landing)"
-          hint="Tampil besar di kanan judul hero. Rasio landscape (4:3 atau 16:9). Kalau kosong, fallback ke Foto Profil."
-          value={get('heroImageUrl')} onChange={v => set('heroImageUrl', v)}
-          preview="wide"
-        />
       </Section>
 
 <Section icon={BookOpen} title="Profil Sekolah" description="Visi, misi, dan foto fasilitas sekolah.">
         <ImageField
-          label="Foto Profil / Fasilitas" hint="Tampil di section Profil Sekolah pada landing."
+          label="Foto Profil / Fasilitas" hint="Tampil sebagai latar kartu Visi di halaman depan."
           value={get('profilImageUrl')} onChange={v => set('profilImageUrl', v)}
           preview="photo"
         />

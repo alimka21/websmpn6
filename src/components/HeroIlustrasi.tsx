@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 // Posisi bintang [x, y, radius] pada kanvas 1440 x 440
 const BINTANG: [number, number, number][] = [
@@ -36,10 +36,13 @@ function Sayap({ x }: { x: number }) {
 
 /** Ilustrasi gedung sekolah di malam hari untuk latar hero halaman depan. Murni dekorasi. */
 export default function HeroIlustrasi({ className = '' }: { className?: string }) {
+  // Unik supaya ilustrasi bisa dipakai lebih dari sekali di satu halaman
+  const idCahaya = `hero-cahaya-${useId().replace(/\W/g, '')}`;
+
   return (
     <svg viewBox="0 0 1440 440" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id="hero-cahaya" cx="0.5" cy="0.5" r="0.5">
+        <radialGradient id={idCahaya} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#8fa5c8" stopOpacity="0.4" />
           <stop offset="1" stopColor="#8fa5c8" stopOpacity="0" />
         </radialGradient>
@@ -50,7 +53,7 @@ export default function HeroIlustrasi({ className = '' }: { className?: string }
       ))}
 
       {/* Cahaya & busur di belakang gedung */}
-      <ellipse cx="720" cy="290" rx="380" ry="210" fill="url(#hero-cahaya)" />
+      <ellipse cx="720" cy="290" rx="380" ry="210" fill={`url(#${idCahaya})`} />
       <g fill="none" stroke="#bccae0" strokeOpacity="0.16">
         <circle cx="720" cy="330" r="210" />
         <circle cx="720" cy="330" r="270" strokeDasharray="3 9" />
