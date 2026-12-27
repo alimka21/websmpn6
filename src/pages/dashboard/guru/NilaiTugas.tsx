@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  Plus, Edit2, Trash2, BookOpen, Loader2, X, Check, ChevronDown, Save,
+  Plus, Edit2, Trash2, BookOpen, Loader2, X, Check, Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../../lib/api';
@@ -160,7 +160,6 @@ function TabDaftar({ kelasList, onInputNilai }: {
                   className="w-full px-3 py-2 border border-bone-200 rounded-xl text-sm focus:border-primary outline-none bg-surface appearance-none">
                   {JENIS_OPTIONS.map(j => <option key={j} value={j}>{JENIS_LABEL[j]}</option>)}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
               </div>
             </div>
             {/* Tanggal */}
@@ -357,7 +356,6 @@ function TabInputNilai({ initialKolom, kolomList, onKolomChange }: {
                 <option key={k.id} value={k.id}>{k.judul} ({k.kelasTarget.map(t => t.kelas.nama).join(', ')})</option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
           </div>
         </div>
         {selectedKolom && rows.length > 0 && (

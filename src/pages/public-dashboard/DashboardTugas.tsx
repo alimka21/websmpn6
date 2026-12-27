@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  ClipboardList, Download, Loader2, RefreshCw, Search, ChevronDown,
+  ClipboardList, Download, Loader2, RefreshCw, Search,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { toast } from 'sonner';
@@ -110,11 +110,10 @@ export default function DashboardTugas() {
               <label className={LABEL}>Kelas <span className="text-error">*</span></label>
               <div className="relative">
                 <select value={kelasId} onChange={e => setKelasId(e.target.value)}
-                  className={`${KOLOM} appearance-none`}>
+                  className={KOLOM}>
                   <option value="">-- Pilih Kelas --</option>
                   {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
             <div className="min-w-0">
@@ -122,23 +121,21 @@ export default function DashboardTugas() {
               <div className="relative">
                 <select value={mataPelajaran} onChange={e => setMataPelajaran(e.target.value)}
                   disabled={!kelasId}
-                  className={`${KOLOM} appearance-none`}>
+                  className={KOLOM}>
                   <option value="">Semua Mapel</option>
                   {mapelList.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
             <div className="min-w-0">
               <label className={LABEL}>Tampilkan</label>
               <div className="relative">
                 <select value={filter} onChange={e => setFilter(e.target.value as any)}
-                  className={`${KOLOM} appearance-none`}>
+                  className={KOLOM}>
                   <option value="semua">Semua Siswa</option>
                   <option value="lengkap">Lengkap</option>
                   <option value="kurang">Kurang Lengkap</option>
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
             <div className="min-w-0">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
-import { CalendarCheck, CheckCircle, AlertTriangle, Clock, Save, RefreshCw, ChevronDown } from 'lucide-react';
+import { CalendarCheck, CheckCircle, AlertTriangle, Clock, Save, RefreshCw } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import api from '../../../lib/api';
 
@@ -154,7 +154,6 @@ export default function InputAbsensi() {
                 <option value="">Pilih kelas</option>
                 {kelasList.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant pointer-events-none" />
             </div>
           </div>
 
@@ -252,7 +251,6 @@ export default function InputAbsensi() {
                                   <option key={s.value} value={s.value}>{s.label}</option>
                                 ))}
                               </select>
-                              <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none text-on-surface-variant" />
                             </div>
                           )}
                         </td>

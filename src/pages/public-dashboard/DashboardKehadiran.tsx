@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   CalendarCheck, Users, AlertTriangle, Clock, CheckCircle, RefreshCw,
-  ChevronDown, Search,
+  Search,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -167,14 +167,13 @@ export default function DashboardKehadiran() {
                 <select
                   value={kelasId}
                   onChange={e => setKelasId(e.target.value)}
-                  className={`${KOLOM} appearance-none !pr-9`}
+                  className={KOLOM}
                 >
                   <option value="">Semua Kelas</option>
                   {kelasList.map(k => (
                     <option key={k.id} value={k.id}>{k.nama}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-ink/60 pointer-events-none" />
               </div>
             </div>
 
