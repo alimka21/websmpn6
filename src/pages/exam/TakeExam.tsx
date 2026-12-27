@@ -226,7 +226,8 @@ export default function TakeExam() {
     await Promise.race([prosesKirimRef.current, new Promise(resolve => setTimeout(resolve, 2000))]);
     const answers: Record<string, string[]> = JSON.parse(localStorage.getItem(`exam_ans_${sessionId}`) || '{}');
     const textAnswers: Record<string, string> = JSON.parse(localStorage.getItem(`exam_text_${sessionId}`) || '{}');
-    const ada = Object.values(answers).some(ids => ids?.length > 0) || Object.values(textAnswers).some(t => t?.trim());
+    // Jawaban kosong ikut dikirim supaya jawaban lama di server terhapus.
+    const ada = Object.keys(answers).length > 0 || Object.keys(textAnswers).length > 0;
     if (ada) await api.post(`/api/siswa/sesi/${sessionId}/jawab-batch`, { answers, textAnswers });
   };
 

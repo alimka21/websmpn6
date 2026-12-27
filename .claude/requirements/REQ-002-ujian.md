@@ -188,4 +188,5 @@ SISWA:
 - Soal yang jawabannya belum diterima server dicatat di `exam_tertunda_<sesiId>` (localStorage), jadi tetap terkirim setelah halaman dimuat ulang.
 - Pengiriman lewat `POST /api/siswa/sesi/:id/jawab-batch`, satu per satu, supaya isi lama tidak menimpa isi baru.
 - Gagal terkirim: diulang otomatis setiap 5 sampai 8 detik, dan dalam 2 detik setelah internet tersambung kembali. Jedanya acak supaya satu kelas tidak mengirim bersamaan.
+- Jawaban yang dikosongkan siswa ikut dikirim, dan server menghapus jawaban lamanya.
 - Pengulangan hanya berjalan selama halaman ujian terbuka.

@@ -268,21 +268,12 @@ router.post('/sesi/:sessionId/jawab-batch', validate(SaveAnswersSchema), async (
     const answers = (req.body?.answers ?? {}) as Record<string, string[]>;
     const textAnswers = (req.body?.textAnswers ?? {}) as Record<string, string>;
 
-    const opsiEntries = Object.entries(answers).filter(
-      ([, ids]) => Array.isArray(ids) && ids.length > 0
-    );
-    const teksEntries = Object.entries(textAnswers).filter(
-      ([, teks]) => typeof teks === 'string' && teks.trim().length > 0
-    );
+    const opsiEntries = Object.entries(answers);
+    const teksEntries = Object.entries(textAnswers).filter(([, teks]) => teks.trim().length > 0);
 
-    if (opsiEntries.length === 0 && teksEntries.length === 0) {
-      return res.json({ success: true, saved: 0 });
-    }
-
-    const allSoalIds = [
-      ...opsiEntries.map(([sid]) => sid),
-      ...teksEntries.map(([sid]) => sid),
-    ];
+    // Termasuk soal yang dikosongkan siswa: jawaban lamanya dihapus tanpa pengganti.
+    const allSoalIds = [...new Set([...Object.keys(answers), ...Object.keys(textAnswers)])];
+    if (allSoalIds.length === 0) return res.json({ success: true, saved: 0 });
 
     const opsiData = opsiEntries.flatMap(([soalId, opsiIds]) =>
       (opsiIds as string[]).map((opsiId) => ({
@@ -298,7 +289,9 @@ router.post('/sesi/:sessionId/jawab-batch', validate(SaveAnswersSchema), async (
       prisma.jawaban.deleteMany({
         where: { sesiId: sessionId, soalId: { in: allSoalIds } },
       }),
-      prisma.jawaban.createMany({ data: [...opsiData, ...teksData] }),
+      ...(opsiData.length + teksData.length > 0
+        ? [prisma.jawaban.createMany({ data: [...opsiData, ...teksData] })]
+        : []),
     ]);
 
     res.json({ success: true, saved: opsiData.length + teksData.length });
@@ -315,11 +308,10 @@ router.post('/sesi/:sessionId/jawab', validate(JawabSoalSchema), async (req, res
     if (terkunci) return res.status(409).json({ error: terkunci });
 
     const { soalId, opsiIds } = req.body;
-    if (!opsiIds || opsiIds.length === 0) return res.json({ success: true }); // No answer selected
-
     await prisma.jawaban.deleteMany({
       where: { sesiId: req.params.sessionId, soalId }
     });
+    if (opsiIds.length === 0) return res.json({ success: true }); // Siswa mengosongkan jawaban
 
     // Strategy 1: insert multiple record if PG_KOMPLEKS, but our model Jawaban has relation per `opsiId`
     // If opsis are multiple, we create multiple Jawaban records
